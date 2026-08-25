@@ -26,8 +26,8 @@ class GifCombiner(Node):
     manda la duración final.
 
     Este nodo solo LEE PNGs ya guardados por los otros dos (nunca depende
-    de que sigan vivos), así que puede correr con auto_shutdown=True en
-    gif_recorder siempre que su propio stop_delay sea MENOR: debe terminar
+    de que sigan vivos), así que puede correr con apagado_automatico=True en
+    gif_recorder siempre que su propio retardo_parada sea MENOR: debe terminar
     de escribir el GIF combinado antes de que el pkill -9 de gif_recorder
     tire la simulación.
     """
@@ -36,38 +36,38 @@ class GifCombiner(Node):
 
         super().__init__('gif_combiner')
 
-        self.declare_parameter('save_dir',          '')
-        self.declare_parameter('camera_frames_dir', '')   # default: save_dir/frames
-        self.declare_parameter('camera_frame_prefix', 'frame')
-        self.declare_parameter('pva_frames_dir',    '')   # default: save_dir/pva_evolution/frames
+        self.declare_parameter('directorio_guardado',          '')
+        self.declare_parameter('directorio_frames_camara', '')   # default: directorio_guardado/frames
+        self.declare_parameter('prefijo_frame_camara', 'frame')
+        self.declare_parameter('directorio_frames_pva',    '')   # default: directorio_guardado/pva_evolution/frames
         self.declare_parameter('gif_name',          'combined.gif')
         self.declare_parameter('fps',               10.0)
         self.declare_parameter('gif_max_frames',    150)
 
-        self.declare_parameter('stop_mode',   'time')   # 'time' | 'goal'
-        self.declare_parameter('goal_topic',  '')
-        self.declare_parameter('stop_delay',  1.0)      # DEBE ser < stop_delay de gif_recorder
+        self.declare_parameter('modo_parada',   'time')   # 'time' | 'goal'
+        self.declare_parameter('topico_meta',  '')
+        self.declare_parameter('retardo_parada',  1.0)      # DEBE ser < retardo_parada de gif_recorder
         self.declare_parameter('t_final',     90.0)
 
-        save_dir = self.get_parameter('save_dir').value or 'figuras/gif_combiner'
-        self.save_dir = save_dir
-        self.gifs_dir = os.path.join(save_dir, 'gifs')
+        directorio_guardado = self.get_parameter('directorio_guardado').value or 'figuras/gif_combiner'
+        self.directorio_guardado = directorio_guardado
+        self.gifs_dir = os.path.join(directorio_guardado, 'gifs')
         os.makedirs(self.gifs_dir, exist_ok=True)
 
-        cam_dir = self.get_parameter('camera_frames_dir').value
-        self.camera_frames_dir = cam_dir or os.path.join(save_dir, 'frames')
-        self.camera_frame_prefix = str(self.get_parameter('camera_frame_prefix').value)
+        cam_dir = self.get_parameter('directorio_frames_camara').value
+        self.directorio_frames_camara = cam_dir or os.path.join(directorio_guardado, 'frames')
+        self.prefijo_frame_camara = str(self.get_parameter('prefijo_frame_camara').value)
 
-        pva_dir = self.get_parameter('pva_frames_dir').value
-        self.pva_frames_dir = pva_dir or os.path.join(save_dir, 'pva_evolution', 'frames')
+        pva_dir = self.get_parameter('directorio_frames_pva').value
+        self.directorio_frames_pva = pva_dir or os.path.join(directorio_guardado, 'pva_evolution', 'frames')
 
         self.gif_name       = str(self.get_parameter('gif_name').value)
         self.fps             = float(self.get_parameter('fps').value)
         self.gif_max_frames  = int(self.get_parameter('gif_max_frames').value)
 
-        self.stop_mode  = str(self.get_parameter('stop_mode').value)
-        self.goal_topic = str(self.get_parameter('goal_topic').value)
-        self.stop_delay = float(self.get_parameter('stop_delay').value)
+        self.modo_parada  = str(self.get_parameter('modo_parada').value)
+        self.topico_meta = str(self.get_parameter('topico_meta').value)
+        self.retardo_parada = float(self.get_parameter('retardo_parada').value)
         self.t_final    = float(self.get_parameter('t_final').value)
 
         self._lock       = threading.Lock()
@@ -75,17 +75,17 @@ class GifCombiner(Node):
         self._goal_seen    = False
         self._start_time  = time.time()
 
-        if self.stop_mode == 'goal' and self.goal_topic:
-            self.create_subscription(Bool, self.goal_topic, self._goal_reached_cb, 10)
+        if self.modo_parada == 'goal' and self.topico_meta:
+            self.create_subscription(Bool, self.topico_meta, self._goal_reached_cb, 10)
             self.get_logger().info(
-                f"GIF Combiner — esperando {self.goal_topic}, "
-                f"combinará {self.stop_delay}s después (t_final={self.t_final}s como respaldo)"
+                f"GIF Combiner — esperando {self.topico_meta}, "
+                f"combinará {self.retardo_parada}s después (t_final={self.t_final}s como respaldo)"
             )
         else:
             self.create_timer(self.t_final, self._trigger_finalize)
             self.get_logger().info(f"GIF Combiner — combinará a t={self.t_final}s")
 
-        # Respaldo de seguridad incondicional, por si stop_mode='goal' pero
+        # Respaldo de seguridad incondicional, por si modo_parada='goal' pero
         # la meta nunca llega (deadlock real) — no depende del timer de arriba.
         threading.Timer(self.t_final, self._trigger_finalize).start()
 
@@ -99,9 +99,9 @@ class GifCombiner(Node):
                 return
             self._goal_seen = True
         self.get_logger().info(
-            f"GIF Combiner — meta recibida, combinando en {self.stop_delay}s"
+            f"GIF Combiner — meta recibida, combinando en {self.retardo_parada}s"
         )
-        threading.Timer(self.stop_delay, self._trigger_finalize).start()
+        threading.Timer(self.retardo_parada, self._trigger_finalize).start()
 
     def _trigger_finalize(self):
         with self._lock:
@@ -113,8 +113,8 @@ class GifCombiner(Node):
     # --------------------------------------------------
 
     def _combine(self):
-        n_cam = self._count_frames(self.camera_frames_dir, self.camera_frame_prefix)
-        n_pva = self._count_frames(self.pva_frames_dir, 'frame')
+        n_cam = self._count_frames(self.directorio_frames_camara, self.prefijo_frame_camara)
+        n_pva = self._count_frames(self.directorio_frames_pva, 'frame')
 
         if n_cam == 0 or n_pva == 0:
             self.get_logger().warn(
@@ -132,8 +132,8 @@ class GifCombiner(Node):
 
         frames = []
         for i in indices:
-            cam_path = os.path.join(self.camera_frames_dir, f"{self.camera_frame_prefix}-{i}.png")
-            pva_path = os.path.join(self.pva_frames_dir, f"frame-{i}.png")
+            cam_path = os.path.join(self.directorio_frames_camara, f"{self.prefijo_frame_camara}-{i}.png")
+            pva_path = os.path.join(self.directorio_frames_pva, f"frame-{i}.png")
 
             cam = cv2.imread(cam_path)
             pva = cv2.imread(pva_path)

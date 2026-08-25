@@ -20,17 +20,17 @@ class NavigateIndividual(Node):
 
         super().__init__('navigate_individual')
 
-        self.robot_id = self.get_namespace().strip('/')
+        self.id_robot = self.get_namespace().strip('/')
 
         # --------------------------------------------------
         # OBJETIVO
         # --------------------------------------------------
 
-        self.declare_parameter('goal_x', 0.0)
-        self.declare_parameter('goal_y', 0.0)
+        self.declare_parameter('meta_x', 0.0)
+        self.declare_parameter('meta_y', 0.0)
 
-        self.goal_x = self.get_parameter('goal_x').value
-        self.goal_y = self.get_parameter('goal_y').value
+        self.meta_x = self.get_parameter('meta_x').value
+        self.meta_y = self.get_parameter('meta_y').value
 
         self.tolerance = 0.05
 
@@ -44,15 +44,15 @@ class NavigateIndividual(Node):
         # PVA
         # --------------------------------------------------
 
-        self.declare_parameter('d_safe',      0.85)
-        self.declare_parameter('d_influence', 3.0)
+        self.declare_parameter('d_seguro',      0.85)
+        self.declare_parameter('d_influencia', 3.0)
         self.declare_parameter('xi',          1.0)
         self.declare_parameter('v_max',       1.0)
         self.declare_parameter('w_max',       1.0)
 
         self.pva = PVA(
-            d_safe=self.get_parameter('d_safe').value,
-            d_influence=self.get_parameter('d_influence').value,
+            d_seguro=self.get_parameter('d_seguro').value,
+            d_influencia=self.get_parameter('d_influencia').value,
             xi=self.get_parameter('xi').value,
             rp=0.25,
             v_max=self.get_parameter('v_max').value,
@@ -103,19 +103,19 @@ class NavigateIndividual(Node):
 
         self.state_pub = self.create_publisher(
             RobotState,
-            '/robot_states_tx',
+            '/estados_robots_tx',
             10
         )
 
         self.plot_pub = self.create_publisher(
             RobotState,
-            '/robot_states_plot',
+            '/estados_robots_grafica',
             10
         )
 
         self.pva_pub = self.create_publisher(
             PVAConstraints,
-            '/pva_constraints',
+            '/restricciones_pva',
             10
         )
 
@@ -126,7 +126,7 @@ class NavigateIndividual(Node):
         self.timer = self.create_timer(0.05, self.control_loop)
 
         self.get_logger().info(
-            f"{self.robot_id} navegando hacia ({self.goal_x}, {self.goal_y})"
+            f"{self.id_robot} navegando hacia ({self.meta_x}, {self.meta_y})"
         )
 
     # --------------------------------------------------
@@ -146,7 +146,7 @@ class NavigateIndividual(Node):
         self.theta = math.atan2(siny_cosp, cosy_cosp)
 
         state = RobotState()
-        state.robot_id = self.robot_id
+        state.id_robot = self.id_robot
         state.x = self.x
         state.y = self.y
         state.theta = self.theta
@@ -173,8 +173,8 @@ class NavigateIndividual(Node):
     def control_loop(self):
 
         distance_to_goal = math.sqrt(
-            (self.goal_x - self.x) ** 2 +
-            (self.goal_y - self.y) ** 2
+            (self.meta_x - self.x) ** 2 +
+            (self.meta_y - self.y) ** 2
         )
 
         # --------------------------------------------------
@@ -182,19 +182,19 @@ class NavigateIndividual(Node):
         # --------------------------------------------------
 
         if distance_to_goal < self.tolerance:
-            v_goal = 0.0
-            w_goal = 0.0
+            v_meta = 0.0
+            w_meta = 0.0
         else:
-            v_goal, w_goal = self.controller.ley_control(
-                self.goal_x,
-                self.goal_y
+            v_meta, w_meta = self.controller.ley_control(
+                self.meta_x,
+                self.meta_y
             )
 
         # --------------------------------------------------
         # PVA
         # --------------------------------------------------
 
-        u_star, self.constraints, *_ = self.pva.apply((v_goal, w_goal), self.ranges)
+        u_star, self.constraints, *_ = self.pva.apply((v_meta, w_meta), self.ranges)
         v_safe, w_safe = float(u_star[0]), float(u_star[1])
 
         self.v = v_safe
@@ -206,17 +206,17 @@ class NavigateIndividual(Node):
 
         msg = PVAConstraints()
 
-        msg.robot_id = self.robot_id
+        msg.id_robot = self.id_robot
 
         msg.a = [c[0] for c in self.constraints]
         msg.b = [c[1] for c in self.constraints]
         msg.c = [c[2] for c in self.constraints]
 
-        msg.v_goal = float(v_goal)
-        msg.w_goal = float(w_goal)
+        msg.v_meta = float(v_meta)
+        msg.w_meta = float(w_meta)
 
-        msg.v_star = float(v_safe)
-        msg.w_star = float(w_safe)
+        msg.v_estrella = float(v_safe)
+        msg.w_estrella = float(w_safe)
 
         self.pva_pub.publish(msg)
 

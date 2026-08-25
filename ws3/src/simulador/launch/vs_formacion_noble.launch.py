@@ -59,10 +59,10 @@ WAYPOINTS = [
     -4.0, 0.0,     # giro muy cerrado, casi en U (~152°)
     -1.0, -0.3,    # zigzag corto tras el tramo largo (~89°)
     -1.0, -3.0,    # baja (~84°)
-    ROBOT_X, ROBOT_Y - 2,  # cierre del loop
+    ROBOT_X, ROBOT_Y - 2,  # cierre del bucle
 ]
 
-# Timing
+# Tiempos
 T_START      = 3.0
 T_ROBOT_STEP = 1.5
 T_AIRE       = T_START + N_ROBOTS * T_ROBOT_STEP + 1.0   # 11.5 s
@@ -99,7 +99,7 @@ CAMERA_HEIGHT = 9.0
 # Posiciones iniciales en V
 # ------------------------------------------------------------------
 
-def _v_positions(n, cx, cy, theta, angle_v, d):
+def _v_positions(n, cx, cy, theta, angulo_v, d):
     n_followers = n - 1
     n_left  = n_followers // 2
     n_right = n_followers - n_left
@@ -110,10 +110,10 @@ def _v_positions(n, cx, cy, theta, angle_v, d):
 
     pos = {0: (cx, cy)}
     for k in range(1, n_left + 1):
-        ox, oy = rot(theta + angle_v, -k*d, 0.0)
+        ox, oy = rot(theta + angulo_v, -k*d, 0.0)
         pos[k] = (round(cx + ox, 4), round(cy + oy, 4))
     for k in range(1, n_right + 1):
-        ox, oy = rot(theta - angle_v, -k*d, 0.0)
+        ox, oy = rot(theta - angulo_v, -k*d, 0.0)
         pos[n_left + k] = (round(cx + ox, 4), round(cy + oy, 4))
     return pos
 
@@ -124,7 +124,7 @@ def _v_positions(n, cx, cy, theta, angle_v, d):
 
 def launch_setup(context, *args, **kwargs):
 
-    save_dir = LaunchConfiguration('save_dir').perform(context)
+    directorio_guardado = LaunchConfiguration('directorio_guardado').perform(context)
 
     articubot_pkg = get_package_share_directory('articubot_one')
     rsp_launch    = os.path.join(articubot_pkg, 'launch', 'rsp.launch.py')
@@ -157,14 +157,14 @@ def launch_setup(context, *args, **kwargs):
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      save_dir,
+                    'directorio_guardado':      directorio_guardado,
                     'gif_name':      'vs_formacion_noble.gif',
                     'fps':           GIF_FPS,
-                    'stop_mode':     'goal',
-                    'goal_topic':    '/final_goal_reached',
-                    'stop_delay':    STOP_DELAY,
+                    'modo_parada':     'goal',
+                    'topico_meta':    '/meta_final_alcanzada',
+                    'retardo_parada':    STOP_DELAY,
                     't_final':       300.0,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -203,7 +203,7 @@ def launch_setup(context, *args, **kwargs):
             package='simulador',
             executable='aire',
             name='aire',
-            parameters=[{'neighbor_radius': 15.0}],
+            parameters=[{'radio_vecinos': 15.0}],
             output='screen'
         )
     ]))
@@ -215,18 +215,18 @@ def launch_setup(context, *args, **kwargs):
             executable='states_plotter_v2',
             name='states_plotter_v2',
             parameters=[{
-                'save_dir':                   save_dir,
+                'directorio_guardado':                   directorio_guardado,
                 't_final':                    T_FINAL,   # respaldo de seguridad
-                'n_robots_expected':          N_ROBOTS,
-                'error_vs_virtual_structure': True,
-                'formation_angle_v':          ANGLE_V,
-                'formation_d':                D,
+                'n_robots_esperados':          N_ROBOTS,
+                'error_vs_estructura_virtual': True,
+                'angulo_v_formacion':          ANGLE_V,
+                'd_formacion':                D,
                 # Guarda al completar la trayectoria (antes de que
-                # gif_recorder mate este proceso con su auto_shutdown/pkill
+                # gif_recorder mate este proceso con su apagado_automatico/pkill
                 # si termina antes de T_FINAL, que es lo normal).
-                'stop_mode':    'goal',
-                'goal_topic':   '/final_goal_reached',
-                'stop_delay':   1.0,
+                'modo_parada':    'goal',
+                'topico_meta':   '/meta_final_alcanzada',
+                'retardo_parada':   1.0,
             }],
             output='screen'
         )
@@ -242,17 +242,17 @@ def launch_setup(context, *args, **kwargs):
                 name='consenso',
                 namespace=ns,
                 parameters=[{
-                    'consensus_type': 'formacion',
+                    'tipo_consenso': 'formacion',
                     'n_robots':       N_ROBOTS,
-                    'angle_v':        ANGLE_V,
+                    'angulo_v':        ANGLE_V,
                     'd':              D,
                     'beta':           2.0,
                     'k1':             1.0,
                     'k2':             1.5,
                     'vmax':           0.5,
                     'wmax':           0.6,
-                    'd_safe':         0.35,
-                    'd_influence':    0.60,
+                    'd_seguro':         0.35,
+                    'd_influencia':    0.60,
                 }],
                 output='screen'
             )
@@ -276,7 +276,7 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/vs_formacion_noble',
             description='Directorio donde se guardan gifs/ y frames/'),
 
@@ -294,11 +294,11 @@ def generate_launch_description():
                 name='vs_node',
                 parameters=[{
                     'n_robots':    N_ROBOTS,
-                    'angle_v':     ANGLE_V,
+                    'angulo_v':     ANGLE_V,
                     'd':           D,
                     'waypoints':   WAYPOINTS,
                     'v_max':       0.25,
-                    'start_delay': START_DELAY,
+                    'retardo_inicio': START_DELAY,
                 }],
                 output='screen',
             )

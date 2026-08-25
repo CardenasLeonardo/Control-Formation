@@ -27,6 +27,8 @@ setup(
             'navigate_individual_pva = control_nodes.navigate_individual_pva:main',
             'aire = control_nodes.aire:main',
             'navigate_waypoints_pva = control_nodes.navigate_waypoints_pva:main',
+            'navigate_teleop_pva = control_nodes.navigate_teleop_pva:main',
+            'navigate_waypoints_pva_v2 = control_nodes.navigate_waypoints_pva_v2:main',
             'consenso_node = control_nodes.consenso_node:main',
             'trayectoria_vs_node = control_nodes.trayectoria_vs_node:main',
             'pivot_giro_node = control_nodes.pivot_giro_node:main',

@@ -12,14 +12,14 @@ class Aire(Node):
 
         super().__init__('aire')
 
-        self.declare_parameter('neighbor_radius', 3.0)
-        self.R = float(self.get_parameter('neighbor_radius').value)
-        self.states = {}              # { robot_id: (x, y, theta) }
-        self._neighbor_pubs = {}      # { robot_id: Publisher }
+        self.declare_parameter('radio_vecinos', 3.0)
+        self.R = float(self.get_parameter('radio_vecinos').value)
+        self.states = {}              # { id_robot: (x, y, theta) }
+        self._neighbor_pubs = {}      # { id_robot: Publisher }
 
         self.sub = self.create_subscription(
             RobotState,
-            '/robot_states_tx',
+            '/estados_robots_tx',
             self.state_callback,
             10
         )
@@ -28,13 +28,13 @@ class Aire(Node):
 
     # --------------------------------------------------
 
-    def get_publisher(self, robot_id):
+    def get_publisher(self, id_robot):
         """Crea el publisher para un robot si no existe todavía."""
 
-        if robot_id not in self._neighbor_pubs:
-            topic = f'/{robot_id}/neighbors_rx'
+        if id_robot not in self._neighbor_pubs:
+            topic = f'/{id_robot}/vecinos_rx'
             
-            self._neighbor_pubs[robot_id] = self.create_publisher(
+            self._neighbor_pubs[id_robot] = self.create_publisher(
                 RobotState,
                 topic,
                 10
@@ -42,26 +42,26 @@ class Aire(Node):
 
             self.get_logger().info(f"Publisher creado: {topic}")
 
-        return self._neighbor_pubs[robot_id]
+        return self._neighbor_pubs[id_robot]
 
     # --------------------------------------------------
 
     def state_callback(self, msg):
 
         # Actualizar estado del robot emisor
-        self.states[msg.robot_id] = (msg.x, msg.y, msg.theta)
+        self.states[msg.id_robot] = (msg.x, msg.y, msg.theta)
 
         # Asegurar publisher para este robot
-        self.get_publisher(msg.robot_id)
+        self.get_publisher(msg.id_robot)
 
         # Para cada robot conocido, recalcular y publicar sus vecinos
-        for robot_id, (xi, yi, ti) in self.states.items():
+        for id_robot, (xi, yi, ti) in self.states.items():
 
-            pub = self.get_publisher(robot_id)
+            pub = self.get_publisher(id_robot)
 
             for neighbor_id, (xj, yj, tj) in self.states.items():
 
-                if neighbor_id == robot_id:
+                if neighbor_id == id_robot:
                     continue
 
                 dist = math.sqrt((xj - xi)**2 + (yj - yi)**2)
@@ -69,7 +69,7 @@ class Aire(Node):
                 if dist <= self.R:
 
                     neighbor_msg = RobotState()
-                    neighbor_msg.robot_id = neighbor_id
+                    neighbor_msg.id_robot = neighbor_id
                     neighbor_msg.x = xj
                     neighbor_msg.y = yj
                     neighbor_msg.theta = tj

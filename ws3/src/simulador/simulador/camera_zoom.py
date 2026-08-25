@@ -17,28 +17,28 @@ class CameraZoom(Node):
 
         super().__init__('camera_zoom')
 
-        self.declare_parameter('entity_name',  'overhead_camera')
-        self.declare_parameter('odom_topic',   '/robot0/odom')
-        self.declare_parameter('obstacles',    [1.0, 2.0, 2.0, 1.0, 3.0, 2.0, 2.0, 3.0])
-        self.declare_parameter('wide_z',       7.0)
-        self.declare_parameter('wide_x',       2.0)
-        self.declare_parameter('wide_y',       2.0)
+        self.declare_parameter('nombre_entidad',  'overhead_camera')
+        self.declare_parameter('topico_odom',   '/robot0/odom')
+        self.declare_parameter('obstaculos',    [1.0, 2.0, 2.0, 1.0, 3.0, 2.0, 2.0, 3.0])
+        self.declare_parameter('amplio_z',       7.0)
+        self.declare_parameter('amplio_x',       2.0)
+        self.declare_parameter('amplio_y',       2.0)
         self.declare_parameter('zoom_z',       2.5)
-        self.declare_parameter('zoom_radius',  1.8)
-        self.declare_parameter('update_rate',  5.0)
+        self.declare_parameter('radio_zoom',  1.8)
+        self.declare_parameter('tasa_actualizacion',  5.0)
 
-        self.entity_name = str(self.get_parameter('entity_name').value)
-        self.wide_z       = float(self.get_parameter('wide_z').value)
-        self.wide_x       = float(self.get_parameter('wide_x').value)
-        self.wide_y       = float(self.get_parameter('wide_y').value)
+        self.nombre_entidad = str(self.get_parameter('nombre_entidad').value)
+        self.amplio_z       = float(self.get_parameter('amplio_z').value)
+        self.amplio_x       = float(self.get_parameter('amplio_x').value)
+        self.amplio_y       = float(self.get_parameter('amplio_y').value)
         self.zoom_z       = float(self.get_parameter('zoom_z').value)
-        self.zoom_radius  = float(self.get_parameter('zoom_radius').value)
+        self.radio_zoom  = float(self.get_parameter('radio_zoom').value)
 
-        raw = list(self.get_parameter('obstacles').value)
-        self.obstacles = [(raw[i], raw[i + 1]) for i in range(0, len(raw) - 1, 2)]
+        raw = list(self.get_parameter('obstaculos').value)
+        self.obstaculos = [(raw[i], raw[i + 1]) for i in range(0, len(raw) - 1, 2)]
 
-        self.declare_parameter('zoom_once', True)
-        self.zoom_once = bool(self.get_parameter('zoom_once').value)
+        self.declare_parameter('zoom_unico', True)
+        self.zoom_unico = bool(self.get_parameter('zoom_unico').value)
 
         self.x = None
         self.y = None
@@ -48,15 +48,15 @@ class CameraZoom(Node):
 
         self.cli = self.create_client(SetEntityState, '/gazebo/set_entity_state')
 
-        odom_topic = str(self.get_parameter('odom_topic').value)
-        self.create_subscription(Odometry, odom_topic, self._odom_cb, 10)
+        topico_odom = str(self.get_parameter('topico_odom').value)
+        self.create_subscription(Odometry, topico_odom, self._odom_cb, 10)
 
-        rate = float(self.get_parameter('update_rate').value)
+        rate = float(self.get_parameter('tasa_actualizacion').value)
         self.create_timer(1.0 / rate, self._update)
 
         self.get_logger().info(
-            f"Camera Zoom — vigilando {odom_topic}, radio de acercamiento "
-            f"{self.zoom_radius} m, {len(self.obstacles)} obstáculos"
+            f"Camera Zoom — vigilando {topico_odom}, radio de acercamiento "
+            f"{self.radio_zoom} m, {len(self.obstaculos)} obstáculos"
         )
 
     def _odom_cb(self, msg):
@@ -71,14 +71,14 @@ class CameraZoom(Node):
             self.get_logger().warn("Camera Zoom — servicio /gazebo/set_entity_state no listo", throttle_duration_sec=2.0)
             return
 
-        d_min = min(math.hypot(self.x - ox, self.y - oy) for ox, oy in self.obstacles)
-        near_obstacle = d_min < self.zoom_radius
+        d_min = min(math.hypot(self.x - ox, self.y - oy) for ox, oy in self.obstaculos)
+        near_obstacle = d_min < self.radio_zoom
 
-        # zoom_once=True: se permite un solo ciclo de zoom-in/zoom-out (el
+        # zoom_unico=True: se permite un solo ciclo de zoom-in/zoom-out (el
         # primer acercamiento). Una vez que ese ciclo termina (el robot se
         # aleja de nuevo), los acercamientos posteriores a cualquier
         # obstáculo ya no disparan zoom — la cámara se queda en vista amplia.
-        if self.zoom_once:
+        if self.zoom_unico:
             if near_obstacle:
                 if self._zoom_used and not self._in_zoom_episode:
                     near_obstacle = False
@@ -91,7 +91,7 @@ class CameraZoom(Node):
         if near_obstacle:
             cx, cy, cz = self.x, self.y, self.zoom_z
         else:
-            cx, cy, cz = self.wide_x, self.wide_y, self.wide_z
+            cx, cy, cz = self.amplio_x, self.amplio_y, self.amplio_z
 
         self.get_logger().info(
             f"Camera Zoom — robot=({self.x:.2f},{self.y:.2f}) d_min={d_min:.2f} "
@@ -105,7 +105,7 @@ class CameraZoom(Node):
         self._last_state = state
 
         req = SetEntityState.Request()
-        req.state.name = self.entity_name
+        req.state.name = self.nombre_entidad
         req.state.pose.position.x = cx
         req.state.pose.position.y = cy
         req.state.pose.position.z = cz

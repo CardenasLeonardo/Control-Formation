@@ -35,8 +35,8 @@ def launch_setup(context, *args, **kwargs):
     waypoints_str = LaunchConfiguration('waypoints').perform(context)
     vmax          = float(LaunchConfiguration('vmax').perform(context))
     wmax          = float(LaunchConfiguration('wmax').perform(context))
-    n_rays_used   = int(LaunchConfiguration('n_rays_used').perform(context))
-    save_dir      = LaunchConfiguration('save_dir').perform(context)
+    n_rayos_usados   = int(LaunchConfiguration('n_rayos_usados').perform(context))
+    directorio_guardado      = LaunchConfiguration('directorio_guardado').perform(context)
     waypoints     = [float(v) for v in waypoints_str.split(',')]
 
     simulador_pkg = get_package_share_directory('simulador')
@@ -99,20 +99,20 @@ def launch_setup(context, *args, **kwargs):
 
     # Gráfica de posición (trayectoria del robot, un solo panel — sin error de
     # formación porque aquí no hay líder ni consenso). Guarda al completar la
-    # vuelta, antes de que gif_recorder mate el proceso con su auto_shutdown.
+    # vuelta, antes de que gif_recorder mate el proceso con su apagado_automatico.
     actions.append(TimerAction(period=5.5, actions=[
         Node(
             package='simulador',
             executable='states_plotter_v2',
             name='states_plotter_v2',
             parameters=[{
-                'save_dir':          save_dir,
+                'directorio_guardado':          directorio_guardado,
                 't_final':           180.0,
-                'n_robots_expected': 1,
-                'trajectory_only':   True,
-                'stop_mode':         'goal',
-                'goal_topic':        '/robot0/final_goal_reached',
-                'stop_delay':        1.0,
+                'n_robots_esperados': 1,
+                'solo_trayectoria':   True,
+                'modo_parada':         'goal',
+                'topico_meta':        '/robot0/meta_final_alcanzada',
+                'retardo_parada':        1.0,
             }],
             output='screen'
         )
@@ -125,21 +125,21 @@ def launch_setup(context, *args, **kwargs):
             executable='gif_recorder',
             name='gif_recorder',
             parameters=[{
-                'save_dir':      save_dir,
+                'directorio_guardado':      directorio_guardado,
                 'gif_name':      'demo_pva.gif',
                 'fps':           10.0,
-                'stop_mode':     'goal',
-                'goal_topic':    '/robot0/final_goal_reached',
-                'stop_delay':    2.0,
+                'modo_parada':     'goal',
+                'topico_meta':    '/robot0/meta_final_alcanzada',
+                'retardo_parada':    2.0,
                 't_final':       180.0,
-                'auto_shutdown': True,
+                'apagado_automatico': True,
             }],
             output='screen'
         )
     ]))
 
     # Cámara dinámica: se acerca al robot solo en el PRIMER acercamiento a un
-    # obstáculo (zoom_once=True); de ahí en adelante se queda en vista amplia.
+    # obstáculo (zoom_unico=True); de ahí en adelante se queda en vista amplia.
     obstacles_flat = [v for _, ox, oy in OBSTACLES for v in (ox, oy)]
     actions.append(TimerAction(period=5.5, actions=[
         Node(
@@ -147,15 +147,15 @@ def launch_setup(context, *args, **kwargs):
             executable='camera_zoom',
             name='camera_zoom',
             parameters=[{
-                'entity_name': 'overhead_camera',
-                'odom_topic':  '/robot0/odom',
-                'obstacles':   obstacles_flat,
-                'wide_x':      2.0,
-                'wide_y':      2.0,
-                'wide_z':      9.0,
+                'nombre_entidad': 'overhead_camera',
+                'topico_odom':  '/robot0/odom',
+                'obstaculos':   obstacles_flat,
+                'amplio_x':      2.0,
+                'amplio_y':      2.0,
+                'amplio_z':      9.0,
                 'zoom_z':      2.5,
-                'zoom_radius': 1.8,
-                'zoom_once':   True,
+                'radio_zoom': 1.8,
+                'zoom_unico':   True,
             }],
             output='screen'
         )
@@ -187,7 +187,7 @@ def launch_setup(context, *args, **kwargs):
                 'waypoints':   waypoints,
                 'vmax':        vmax,
                 'wmax':        wmax,
-                'n_rays_used': n_rays_used,
+                'n_rayos_usados': n_rayos_usados,
             }],
             output='screen'
         )
@@ -195,7 +195,7 @@ def launch_setup(context, *args, **kwargs):
 
     # PVA plotter — corre hasta Ctrl+C, guarda PDF al cerrar; además graba
     # la evolución del polígono como GIF, sincronizado con la misma meta
-    # que gif_recorder (stop_delay más corto para que termine primero).
+    # que gif_recorder (retardo_parada más corto para que termine primero).
     actions.append(TimerAction(period=6.0, actions=[
         Node(
             package='simulador',
@@ -204,13 +204,13 @@ def launch_setup(context, *args, **kwargs):
             parameters=[{
                 'vmax':        vmax,
                 'wmax':        wmax,
-                'record_gif':  True,
-                'save_dir':    save_dir,
+                'grabar_gif':  True,
+                'directorio_guardado':    directorio_guardado,
                 'gif_name':    'pva_evolution.gif',
-                'record_fps':  10.0,
-                'stop_mode':   'goal',
-                'goal_topic':  '/robot0/final_goal_reached',
-                'stop_delay':  1.0,
+                'fps_grabacion':  10.0,
+                'modo_parada':   'goal',
+                'topico_meta':  '/robot0/meta_final_alcanzada',
+                'retardo_parada':  1.0,
                 't_final':     180.0,
             }],
             output='screen'
@@ -239,12 +239,12 @@ def generate_launch_description():
             description='Velocidad angular máxima (rad/s)'
         ),
         DeclareLaunchArgument(
-            'n_rays_used',
+            'n_rayos_usados',
             default_value='0',
             description='Rayos LIDAR a usar (0 = todos los 360)'
         ),
         DeclareLaunchArgument(
-            'save_dir',
+            'directorio_guardado',
             default_value='figuras/demo_pva',
             description='Directorio donde se guardan gifs/ y frames/'
         ),

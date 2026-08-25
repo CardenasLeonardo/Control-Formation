@@ -26,44 +26,44 @@ class GifRecorder(Node):
 
         super().__init__('gif_recorder')
 
-        self.declare_parameter('image_topic',   '/overhead_camera/image_raw')
-        self.declare_parameter('save_dir',      '')
+        self.declare_parameter('topico_imagen',   '/overhead_camera/image_raw')
+        self.declare_parameter('directorio_guardado',      '')
         self.declare_parameter('gif_name',      'simulacion.gif')
         self.declare_parameter('t_final',       30.0)
         self.declare_parameter('fps',           10.0)
-        self.declare_parameter('save_frames',   True)
-        self.declare_parameter('frame_prefix',  'frame')
+        self.declare_parameter('guardar_frames',   True)
+        self.declare_parameter('prefijo_frame',  'frame')
         # Parada por meta alcanzada, en vez de por tiempo fijo
-        self.declare_parameter('stop_mode',     'time')   # 'time' | 'goal'
-        self.declare_parameter('goal_topic',    '')        # ej. '/robot0/final_goal_reached'
-        self.declare_parameter('stop_delay',    2.0)       # s tras la meta antes de finalizar
-        self.declare_parameter('auto_shutdown', False)     # matar la simulación al finalizar
+        self.declare_parameter('modo_parada',     'time')   # 'time' | 'goal'
+        self.declare_parameter('topico_meta',    '')        # ej. '/robot0/meta_final_alcanzada'
+        self.declare_parameter('retardo_parada',    2.0)       # s tras la meta antes de finalizar
+        self.declare_parameter('apagado_automatico', False)     # matar la simulación al finalizar
         # El .gif es solo preview — se limita para no reventar RAM/tiempo en
         # simulaciones largas (miles de frames). Los PNG en frames/ no se tocan.
         self.declare_parameter('gif_max_frames', 150)
         self.declare_parameter('gif_width',      480)      # 0 = sin reescalar
 
-        self.image_topic   = str(self.get_parameter('image_topic').value)
-        self.save_dir      = str(self.get_parameter('save_dir').value) or 'gifs'
+        self.topico_imagen   = str(self.get_parameter('topico_imagen').value)
+        self.directorio_guardado      = str(self.get_parameter('directorio_guardado').value) or 'gifs'
         self.gif_name      = str(self.get_parameter('gif_name').value)
         self.t_final       = float(self.get_parameter('t_final').value)
         self.fps           = float(self.get_parameter('fps').value)
-        self.save_frames   = bool(self.get_parameter('save_frames').value)
-        self.frame_prefix  = str(self.get_parameter('frame_prefix').value)
-        self.stop_mode     = str(self.get_parameter('stop_mode').value)
-        self.goal_topic    = str(self.get_parameter('goal_topic').value)
-        self.stop_delay    = float(self.get_parameter('stop_delay').value)
-        self.auto_shutdown = bool(self.get_parameter('auto_shutdown').value)
+        self.guardar_frames   = bool(self.get_parameter('guardar_frames').value)
+        self.prefijo_frame  = str(self.get_parameter('prefijo_frame').value)
+        self.modo_parada     = str(self.get_parameter('modo_parada').value)
+        self.topico_meta    = str(self.get_parameter('topico_meta').value)
+        self.retardo_parada    = float(self.get_parameter('retardo_parada').value)
+        self.apagado_automatico = bool(self.get_parameter('apagado_automatico').value)
         self.gif_max_frames = int(self.get_parameter('gif_max_frames').value)
         self.gif_width      = int(self.get_parameter('gif_width').value)
 
-        self.gifs_dir   = os.path.join(self.save_dir, 'gifs')
-        self.frames_dir = os.path.join(self.save_dir, 'frames')
+        self.gifs_dir   = os.path.join(self.directorio_guardado, 'gifs')
+        self.frames_dir = os.path.join(self.directorio_guardado, 'frames')
         os.makedirs(self.gifs_dir, exist_ok=True)
         os.makedirs(self.frames_dir, exist_ok=True)
 
         self.bridge         = CvBridge()
-        self.frames_buffer  = []   # solo se usa si save_frames=False
+        self.frames_buffer  = []   # solo se usa si guardar_frames=False
         self._lock          = threading.Lock()
         self._frame_count   = 0
         self._finalized     = False
@@ -72,20 +72,20 @@ class GifRecorder(Node):
         self._last_capture  = -self._min_period
         self.start_time     = time.time()
 
-        self.create_subscription(Image, self.image_topic, self._image_cb, 10)
+        self.create_subscription(Image, self.topico_imagen, self._image_cb, 10)
         self.timer = self.create_timer(0.5, self._check_timing)
 
-        if self.stop_mode == 'goal' and self.goal_topic:
-            self.create_subscription(Bool, self.goal_topic, self._goal_reached_cb, 10)
+        if self.modo_parada == 'goal' and self.topico_meta:
+            self.create_subscription(Bool, self.topico_meta, self._goal_reached_cb, 10)
             self.get_logger().info(
-                f"GIF Recorder — suscrito a {self.image_topic}, "
+                f"GIF Recorder — suscrito a {self.topico_imagen}, "
                 f"guardando frames en vivo en {self.frames_dir}, "
-                f"cierre {self.stop_delay}s después de {self.goal_topic} "
+                f"cierre {self.retardo_parada}s después de {self.topico_meta} "
                 f"(t_final={self.t_final}s como respaldo) a {self.fps} fps"
             )
         else:
             self.get_logger().info(
-                f"GIF Recorder — suscrito a {self.image_topic}, "
+                f"GIF Recorder — suscrito a {self.topico_imagen}, "
                 f"guardando frames en vivo en {self.frames_dir}, "
                 f"cierre en t={self.t_final}s a {self.fps} fps"
             )
@@ -100,13 +100,13 @@ class GifRecorder(Node):
             return
         self._last_capture = now
 
-        if self.save_frames:
+        if self.guardar_frames:
             frame_bgr = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
             with self._lock:
                 idx = self._frame_count
                 self._frame_count += 1
             cv2.imwrite(
-                os.path.join(self.frames_dir, f"{self.frame_prefix}-{idx}.png"),
+                os.path.join(self.frames_dir, f"{self.prefijo_frame}-{idx}.png"),
                 frame_bgr
             )
         else:
@@ -134,9 +134,9 @@ class GifRecorder(Node):
                 return
             self._goal_seen = True
         self.get_logger().info(
-            f"Meta final recibida en {self.goal_topic} — cerrando en {self.stop_delay}s"
+            f"Meta final recibida en {self.topico_meta} — cerrando en {self.retardo_parada}s"
         )
-        threading.Timer(self.stop_delay, self._trigger_finalize).start()
+        threading.Timer(self.retardo_parada, self._trigger_finalize).start()
 
     def _trigger_finalize(self):
         with self._lock:
@@ -147,7 +147,7 @@ class GifRecorder(Node):
 
     def finalize(self):
         try:
-            if self.save_frames:
+            if self.guardar_frames:
                 with self._lock:
                     n_frames = self._frame_count
                 if n_frames == 0:
@@ -155,7 +155,7 @@ class GifRecorder(Node):
                 else:
                     self.get_logger().info(
                         f"Frames guardados en: {self.frames_dir} "
-                        f"({self.frame_prefix}-0.png .. {self.frame_prefix}-{n_frames - 1}.png, {n_frames} frames)"
+                        f"({self.prefijo_frame}-0.png .. {self.prefijo_frame}-{n_frames - 1}.png, {n_frames} frames)"
                     )
                     self._build_gif_from_disk(n_frames)
             else:
@@ -169,11 +169,11 @@ class GifRecorder(Node):
             # Los frames en disco ya están a salvo — esto solo afecta el .gif de preview
             self.get_logger().error(f"No se pudo armar el GIF de preview: {e!r}")
         finally:
-            if self.auto_shutdown:
+            if self.apagado_automatico:
                 threading.Timer(1.0, self._shutdown_all).start()
 
     def _shutdown_all(self):
-        self.get_logger().info("Cerrando simulación automáticamente (auto_shutdown)...")
+        self.get_logger().info("Cerrando simulación automáticamente (apagado_automatico)...")
         subprocess.Popen(
             'pkill -9 -f gzserver; pkill -9 -f gzclient; '
             'pkill -9 -f "ros2 launch"; pkill -9 -f navigate_waypoints_pva; '
@@ -199,7 +199,7 @@ class GifRecorder(Node):
 
         frames = []
         for i in indices:
-            frame_path = os.path.join(self.frames_dir, f"{self.frame_prefix}-{i}.png")
+            frame_path = os.path.join(self.frames_dir, f"{self.prefijo_frame}-{i}.png")
             frame_bgr = cv2.imread(frame_path)
             if frame_bgr is None:
                 continue

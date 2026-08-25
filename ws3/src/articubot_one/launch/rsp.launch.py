@@ -27,12 +27,12 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'namespace',
             default_value='robot0',
-            description='Robot namespace'
+            description='Namespace del robot'
         ),
         DeclareLaunchArgument(
             'use_sim_time',
             default_value='false',
-            description='Use simulation time'
+            description='Usar tiempo de simulación'
         ),
         
         Node(

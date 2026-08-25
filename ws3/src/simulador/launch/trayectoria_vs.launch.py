@@ -39,7 +39,7 @@ D        = 1.0
 WAYPOINTS = [3.0, 0.0,   3.0, 4.0,   0.0, 7.0,  -4.0, 5.0,
              -4.0, 0.0,  -1.0, -3.0,  3.0, -2.5]
 
-# Timing
+# Tiempos
 T_START      = 3.0
 T_AIRE       = T_START + 1.0                     # 4.0 s
 
@@ -65,7 +65,7 @@ CAMERA_HEIGHT = 9.0
 
 def launch_setup(context, *args, **kwargs):
 
-    save_dir   = LaunchConfiguration('save_dir').perform(context)
+    directorio_guardado   = LaunchConfiguration('directorio_guardado').perform(context)
     camera_sdf = os.path.join(
         get_package_share_directory('simulador'), 'models', 'overhead_camera.sdf'
     )
@@ -93,14 +93,14 @@ def launch_setup(context, *args, **kwargs):
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      save_dir,
+                    'directorio_guardado':      directorio_guardado,
                     'gif_name':      'trayectoria_vs.gif',
                     'fps':           GIF_FPS,
-                    'stop_mode':     'goal',
-                    'goal_topic':    '/final_goal_reached',
-                    'stop_delay':    STOP_DELAY,
+                    'modo_parada':     'goal',
+                    'topico_meta':    '/meta_final_alcanzada',
+                    'retardo_parada':    STOP_DELAY,
                     't_final':       300.0,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -113,13 +113,13 @@ def launch_setup(context, *args, **kwargs):
             executable='states_plotter_v2',
             name='states_plotter_v2',
             parameters=[{
-                'save_dir':           save_dir,
+                'directorio_guardado':           directorio_guardado,
                 't_final':            T_FINAL,   # respaldo de seguridad
-                'n_robots_expected':  0,
-                'trajectory_only':    True,
-                'stop_mode':    'goal',
-                'goal_topic':   '/final_goal_reached',
-                'stop_delay':   1.0,
+                'n_robots_esperados':  0,
+                'solo_trayectoria':    True,
+                'modo_parada':    'goal',
+                'topico_meta':   '/meta_final_alcanzada',
+                'retardo_parada':   1.0,
             }],
             output='screen'
         )
@@ -143,7 +143,7 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/trayectoria_vs',
             description='Directorio donde se guardan gifs/ y frames/'),
 
@@ -161,11 +161,11 @@ def generate_launch_description():
                 name='trayectoria_vs_node',
                 parameters=[{
                     'n_robots':    N_ROBOTS,
-                    'angle_v':     ANGLE_V,
+                    'angulo_v':     ANGLE_V,
                     'd':           D,
                     'waypoints':   WAYPOINTS,
                     'v_max':       0.25,
-                    'start_delay': 3.0,
+                    'retardo_inicio': 3.0,
                 }],
                 output='screen',
             )

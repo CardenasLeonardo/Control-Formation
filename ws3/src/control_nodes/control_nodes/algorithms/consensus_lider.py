@@ -10,19 +10,19 @@ class ConsensusLeader:
     respecto a la orientación del robot.
     """
 
-    def step(self, state, neighbors_dict, robot_id, leader_id, k_leader):
-        if robot_id == leader_id:
+    def step(self, state, neighbors_dict, id_robot, id_lider, k_lider):
+        if id_robot == id_lider:
             return None
-        neighbors    = [(x, y) for rid, (x, y, _) in neighbors_dict.items() if rid != leader_id]
+        neighbors    = [(x, y) for rid, (x, y, _) in neighbors_dict.items() if rid != id_lider]
         leader_state = None
-        if leader_id in neighbors_dict:
-            xL, yL, _ = neighbors_dict[leader_id]
+        if id_lider in neighbors_dict:
+            xL, yL, _ = neighbors_dict[id_lider]
             leader_state = (xL, yL)
         if not neighbors and leader_state is None:
             return None
-        return self.compute(state, neighbors, leader_state, k_leader)
+        return self.compute(state, neighbors, leader_state, k_lider)
 
-    def compute(self, state, neighbors, leader_state=None, k_leader=2.0):
+    def compute(self, state, neighbors, leader_state=None, k_lider=2.0):
 
         xi, yi, theta = state
 
@@ -42,9 +42,9 @@ class ConsensusLeader:
         has_leader = leader_state is not None
         if has_leader:
             xL, yL = leader_state
-            # Escala con n para que el líder siempre pese k_leader veces más
+            # Escala con n para que el líder siempre pese k_lider veces más
             # que el grupo completo, sin importar cuántos vecinos haya
-            scale = k_leader * max(1.0, n)
+            scale = k_lider * max(1.0, n)
             ex += scale * (xL - xi)
             ey += scale * (yL - yi)
 

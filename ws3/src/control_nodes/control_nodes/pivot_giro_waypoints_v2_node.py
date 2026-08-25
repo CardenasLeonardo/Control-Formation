@@ -72,20 +72,20 @@ class PivotGiroWaypointsV2Node(Node):
         super().__init__('pivot_giro_waypoints_v2_node')
 
         self.declare_parameter('n_robots',          0)
-        self.declare_parameter('initial_positions', [0.0, 0.0])
+        self.declare_parameter('posiciones_iniciales', [0.0, 0.0])
         self.declare_parameter('waypoints',         [0.0, 0.0])
         self.declare_parameter('omega',             0.0)
         self.declare_parameter('v_max',              0.0)
         self.declare_parameter('theta_0',            0.0)
-        self.declare_parameter('start_delay',        0.0)
+        self.declare_parameter('retardo_inicio',        0.0)
 
         self.n           = self.get_parameter('n_robots').value
-        self.start_delay = self.get_parameter('start_delay').value
+        self.retardo_inicio = self.get_parameter('retardo_inicio').value
         omega            = self.get_parameter('omega').value
         v_max            = self.get_parameter('v_max').value
         theta_0          = self.get_parameter('theta_0').value
 
-        pos_flat = list(self.get_parameter('initial_positions').value)
+        pos_flat = list(self.get_parameter('posiciones_iniciales').value)
         wp_flat  = list(self.get_parameter('waypoints').value)
         if (self.n < 3 or self.n % 2 == 0 or omega <= 0.0 or v_max <= 0.0
                 or len(pos_flat) != 2 * self.n or len(wp_flat) < 2
@@ -93,14 +93,14 @@ class PivotGiroWaypointsV2Node(Node):
             raise ValueError(
                 "Faltan o son inválidos los parámetros requeridos "
                 "(n_robots impar >= 3, omega > 0, v_max > 0, "
-                "initial_positions de longitud 2*n_robots, waypoints pares)"
+                "posiciones_iniciales de longitud 2*n_robots, waypoints pares)"
             )
 
-        initial_positions = [(pos_flat[i], pos_flat[i + 1]) for i in range(0, len(pos_flat), 2)]
+        posiciones_iniciales = [(pos_flat[i], pos_flat[i + 1]) for i in range(0, len(pos_flat), 2)]
         self.waypoints     = [(wp_flat[i], wp_flat[i + 1]) for i in range(0, len(wp_flat), 2)]
 
         self.giro = PivotGiroWaypointsV2(
-            initial_positions = initial_positions,
+            posiciones_iniciales = posiciones_iniciales,
             waypoints         = self.waypoints,
             omega             = omega,
             v_max             = v_max,
@@ -114,14 +114,14 @@ class PivotGiroWaypointsV2Node(Node):
         self.spawn_cli = self.create_client(SpawnEntity,    '/spawn_entity')
         self.move_cli  = self.create_client(SetEntityState, '/gazebo/set_entity_state')
 
-        self.vs_pub   = self.create_publisher(RobotState, '/virtual_structure', 10)
-        self.plot_pub = self.create_publisher(RobotState, '/robot_states_plot', 10)
-        self.done_pub = self.create_publisher(Bool, 'final_goal_reached', 10)
+        self.vs_pub   = self.create_publisher(RobotState, '/estructura_virtual', 10)
+        self.plot_pub = self.create_publisher(RobotState, '/estados_robots_grafica', 10)
+        self.done_pub = self.create_publisher(Bool, 'meta_final_alcanzada', 10)
 
         self.create_timer(self.DT, self.tick)
         self.get_logger().info(
             f'PivotGiroWaypointsV2 | n={self.n}  waypoints={len(self.waypoints)}  '
-            f'omega={omega}rad/s  v_max={v_max}m/s  start_delay={self.start_delay}s'
+            f'omega={omega}rad/s  v_max={v_max}m/s  retardo_inicio={self.retardo_inicio}s'
         )
 
     def _spawn_all(self):
@@ -152,7 +152,7 @@ class PivotGiroWaypointsV2Node(Node):
             req.reference_frame            = 'world'
             self.spawn_cli.call_async(req)
 
-        self.get_logger().info(f'Esferas y waypoints spawneados. Esperando {self.start_delay}s...')
+        self.get_logger().info(f'Esferas y waypoints spawneados. Esperando {self.retardo_inicio}s...')
 
     def _move_spheres(self):
         positions = self.giro.positions()
@@ -168,14 +168,14 @@ class PivotGiroWaypointsV2Node(Node):
 
     def _publish_state(self):
         msg = RobotState()
-        msg.robot_id = 'virtual_structure'
+        msg.id_robot = 'estructura_virtual'
         msg.x        = float(self.giro.x)
         msg.y        = float(self.giro.y)
         msg.theta    = float(self.giro.theta)
         self.vs_pub.publish(msg)
 
         plot_msg = RobotState()
-        plot_msg.robot_id = 'vs'
+        plot_msg.id_robot = 'vs'
         plot_msg.x        = float(self.giro.x)
         plot_msg.y        = float(self.giro.y)
         plot_msg.theta    = float(self.giro.theta)
@@ -188,7 +188,7 @@ class PivotGiroWaypointsV2Node(Node):
                 self._spawned = True
             return
 
-        if self._ticks_waited * self.DT < self.start_delay:
+        if self._ticks_waited * self.DT < self.retardo_inicio:
             self._ticks_waited += 1
             self._publish_state()
             return

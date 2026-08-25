@@ -62,7 +62,7 @@ def _make_sdf_diamond(name, color, size=0.35, transparency=0.65):
 </sdf>"""
 
 
-def _compute_offsets(n_robots, theta_v, angle_v, d):
+def _compute_offsets(n_robots, theta_v, angulo_v, d):
     n_followers = n_robots - 1
     n_left  = n_followers // 2
     n_right = n_followers - n_left
@@ -73,9 +73,9 @@ def _compute_offsets(n_robots, theta_v, angle_v, d):
 
     offs = {0: (0.0, 0.0)}
     for k in range(1, n_left + 1):
-        offs[k] = rot(theta_v + angle_v, -k*d, 0.0)
+        offs[k] = rot(theta_v + angulo_v, -k*d, 0.0)
     for k in range(1, n_right + 1):
-        offs[n_left + k] = rot(theta_v - angle_v, -k*d, 0.0)
+        offs[n_left + k] = rot(theta_v - angulo_v, -k*d, 0.0)
     return offs
 
 
@@ -97,7 +97,7 @@ class VirtualStructureNode(Node):
 
         # --- Parámetros de la formación ---
         self.declare_parameter('n_robots', 5)
-        self.declare_parameter('angle_v',  0.7854)
+        self.declare_parameter('angulo_v',  0.7854)
         self.declare_parameter('d',        1.0)
 
         # --- Parámetros de la trayectoria ---
@@ -107,12 +107,12 @@ class VirtualStructureNode(Node):
                                                -4.0, 0.0, -1.0, -3.0,
                                                3.0, 0.0])
         self.declare_parameter('v_max',       0.25)
-        self.declare_parameter('start_delay', 12.0)
+        self.declare_parameter('retardo_inicio', 12.0)
 
         self.n           = self.get_parameter('n_robots').value
-        self.av          = self.get_parameter('angle_v').value
+        self.av          = self.get_parameter('angulo_v').value
         self.d_form      = self.get_parameter('d').value
-        self.start_delay = self.get_parameter('start_delay').value
+        self.retardo_inicio = self.get_parameter('retardo_inicio').value
 
         wp_flat        = list(self.get_parameter('waypoints').value)
         self.waypoints = [(wp_flat[i], wp_flat[i+1]) for i in range(0, len(wp_flat), 2)]
@@ -134,14 +134,14 @@ class VirtualStructureNode(Node):
         self.move_cli  = self.create_client(SetEntityState, '/gazebo/set_entity_state')
 
         # --- Publicador de la estructura virtual ---
-        self.vs_pub    = self.create_publisher(RobotState, '/virtual_structure', 10)
-        self.ready_pub = self.create_publisher(Bool, '/virtual_structure_ready', 10)
-        self.done_pub  = self.create_publisher(Bool, 'final_goal_reached', 10)
+        self.vs_pub    = self.create_publisher(RobotState, '/estructura_virtual', 10)
+        self.ready_pub = self.create_publisher(Bool, '/estructura_virtual_lista', 10)
+        self.done_pub  = self.create_publisher(Bool, 'meta_final_alcanzada', 10)
 
         self.create_timer(self.DT, self.tick)
         self.get_logger().info(
             f'VirtualStructure | n={self.n}  d={self.d_form}  '
-            f'start_delay={self.start_delay}s  wps={self.tray.n_waypoints}'
+            f'retardo_inicio={self.retardo_inicio}s  wps={self.tray.n_waypoints}'
         )
 
     # --- Construye la cola de entidades a spawnear (sin disparar nada) ---
@@ -194,7 +194,7 @@ class VirtualStructureNode(Node):
             self._spawned = True
             self.get_logger().info(
                 f'Esferas y {len(self.waypoints)} waypoints spawneados y '
-                f'CONFIRMADOS por Gazebo. Esperando {self.start_delay}s...'
+                f'CONFIRMADOS por Gazebo. Esperando {self.retardo_inicio}s...'
             )
 
     # --- Mover esferas a posiciones actuales ---
@@ -210,10 +210,10 @@ class VirtualStructureNode(Node):
             req.state.reference_frame    = 'world'
             self.move_cli.call_async(req)
 
-    # --- Publicar centroide en /virtual_structure ---
+    # --- Publicar centroide en /estructura_virtual ---
     def _publish_state(self):
         msg = RobotState()
-        msg.robot_id = 'virtual_structure'
+        msg.id_robot = 'estructura_virtual'
         msg.x        = float(self.tray.x)
         msg.y        = float(self.tray.y)
         msg.theta    = float(self.tray.theta)
@@ -237,8 +237,8 @@ class VirtualStructureNode(Node):
         # sin importar cuándo se suscribió respecto al spawn de la VS.
         self.ready_pub.publish(Bool(data=True))
 
-        # 2. Publicar posición inicial mientras se espera start_delay
-        if self._ticks_waited * self.DT < self.start_delay:
+        # 2. Publicar posición inicial mientras se espera retardo_inicio
+        if self._ticks_waited * self.DT < self.retardo_inicio:
             self._ticks_waited += 1
             self._publish_state()
             return

@@ -2,50 +2,90 @@ import math
 import numpy as np
 from scipy.optimize import minimize
 
+# DEBUG: logging del caso "d < d_seguro" (el robot ya invadió la zona
+# de seguridad — la restricción de ese rayo se vuelve más estricta que
+# quedarse quieto, C<0) y de QP/polígono infactibles resultantes.
+import logging
+_logger = logging.getLogger('pva_debug')
+if not _logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter('%(message)s'))
+    _logger.addHandler(_handler)
+    _logger.setLevel(logging.WARNING)
+    _logger.propagate = False
+
 
 class PVA:
   
     def __init__(self,
-                 d_safe=0.3,
-                 d_influence=1.0,
+                 d_seguro=0.3,
+                 d_influencia=1.0,
                  xi=1.0,
                  rp=0.25,
                  v_max=0.5,
                  w_max=0.5,
-                 n_rays_used=None):
+                 n_rayos_usados=None):
 
-        self.d_safe      = d_safe
-        self.d_influence = d_influence
+        self.d_seguro      = d_seguro
+        self.d_influencia = d_influencia
         self.xi          = xi
         self.rp          = rp
         self.v_max       = v_max
         self.w_max       = w_max
-        self.n_rays_used = n_rays_used
+        self.n_rayos_usados = n_rayos_usados
 
     # --------------------------------------------------
-    # BUILD CONSTRAINTS
+    # ÍNDICES SUBMUESTREADOS (mismo criterio para constraints y radar)
+    # --------------------------------------------------
+
+    def sampled_indices(self, n):
+        if self.n_rayos_usados is None or self.n_rayos_usados >= n:
+            return range(n)
+        step = n // self.n_rayos_usados
+        return range(0, n, step)
+
+    def sampled_rays(self, ranges):
+        """Distancia y ángulo de cada rayo submuestreado (mismos índices
+        que build_constraints), SIN filtrar por d_influencia — para el
+        radar del plotter, que quiere ver todos los rayos, recortados
+        visualmente, no descartados."""
+        n = len(ranges)
+        distancias, angulos = [], []
+        for i in self.sampled_indices(n):
+            distancias.append(ranges[i])
+            angulos.append(-math.pi + i * (2.0 * math.pi / n))
+        return distancias, angulos
+
+    # --------------------------------------------------
+    # CONSTRUIR RESTRICCIONES
     # --------------------------------------------------
 
     def build_constraints(self, ranges):
 
         n = len(ranges)
-        if self.n_rays_used is None or self.n_rays_used >= n:
-            idxs = range(n)
-        else:
-            step = n // self.n_rays_used
-            idxs = range(0, n, step)
+        idxs = self.sampled_indices(n)
 
         constraints = []
         for i in idxs:
             d = ranges[i]
-            if d <= 0 or d > self.d_influence:
+            if d <= 0 or d > self.d_influencia:
                 continue
 
             angle = -math.pi + i * (2.0 * math.pi / n)
             A = math.cos(angle)
             B = self.rp * math.sin(angle)
-            ratio = (d - self.d_safe) / (self.d_influence - self.d_safe)
+            ratio = (d - self.d_seguro) / (self.d_influencia - self.d_seguro)
             C = self.xi * ratio
+
+            if d < self.d_seguro:
+                # C < 0: la restricción ya es más estricta que
+                # "quedarse quieto" (u=(0,0) no la cumple) — el robot
+                # invadió la zona de seguridad en este rayo.
+                _logger.warning(
+                    f"[PVA] d={d:.3f} < d_seguro={self.d_seguro:.3f} "
+                    f"en rayo i={i} (angle={math.degrees(angle):.1f}°) "
+                    f"-> C={C:.4f} (restricción negativa)"
+                )
 
             constraints.append((A, B, C))
 
@@ -57,7 +97,7 @@ class PVA:
         return constraints
 
     # --------------------------------------------------
-    # SOLVE QP
+    # RESOLVER QP
     # --------------------------------------------------
 
     def solve_qp(self, u_ref, constraints):
@@ -100,10 +140,17 @@ class PVA:
             options={'ftol': 1e-9, 'maxiter': 100},
         )
 
-        return u_star.x if u_star.success else np.array([0.0, 0.0])
+        if not u_star.success:
+            _logger.warning(
+                f"[PVA] QP infactible (SLSQP no convergió): {u_star.message} "
+                f"— cayendo a u=(0,0). u_ref={u_ref}, n_constraints={len(constraints)}"
+            )
+            return np.array([0.0, 0.0])
+
+        return u_star.x
 
     # --------------------------------------------------
-    # COMPUTE POLYGON (vértices del FVP)
+    # CALCULAR POLÍGONO (vértices del FVP)
     # --------------------------------------------------
 
     def compute_polygon(self, constraints):
@@ -118,9 +165,18 @@ class PVA:
         for A, B, C in constraints:
             vertices = self._clip_vertices_by_halfplane(vertices, A, B, C)
             if not vertices:
+                _logger.warning(
+                    f"[PVA] Polígono VACÍO tras recortar por (A={A:.3f}, "
+                    f"B={B:.3f}, C={C:.4f}) — región admisible infactible "
+                    f"con {len(constraints)} restricciones."
+                )
                 return np.empty((0, 2))
 
         if len(vertices) < 3:
+            _logger.warning(
+                f"[PVA] Polígono degenerado ({len(vertices)} vértices, "
+                f"se necesitan ≥3) con {len(constraints)} restricciones."
+            )
             return np.empty((0, 2))
 
         return np.array(vertices)
@@ -163,7 +219,7 @@ class PVA:
         return (v1 + t * (v2 - v1), w1 + t * (w2 - w1))
 
     # --------------------------------------------------
-    # APPLY
+    # APLICAR
     # --------------------------------------------------
 
     def apply(self, u_ref, ranges):

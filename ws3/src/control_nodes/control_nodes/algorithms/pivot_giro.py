@@ -14,7 +14,7 @@ class PivotGiro:
 
     El pivote activo es la punta del brazo que queda físicamente a ese
     lado del centroide SEGÚN SU ORIENTACIÓN ACTUAL (heading = theta_0),
-    no según el índice con el que se construyó initial_positions —
+    no según el índice con el que se construyó posiciones_iniciales —
     "izquierda" y "derecha" son relativas al marco local del centroide,
     igual que en un vehículo: ángulo total > 0 (giro antihorario, hacia
     la izquierda) → pivote = punta que está a la izquierda del heading
@@ -30,8 +30,8 @@ class PivotGiro:
     robot, que es lo que el nodo debe usar para mover cada esfera.
     """
 
-    def __init__(self, initial_positions, angle_total, omega, theta_0=0.0):
-        # initial_positions: lista de (x, y), longitud n impar,
+    def __init__(self, posiciones_iniciales, angle_total, omega, theta_0=0.0):
+        # posiciones_iniciales: lista de (x, y), longitud n impar,
         #   ordenada como compute_formation_offsets: [0]=centro,
         #   [1..n_left]=brazo izquierdo (del centro hacia afuera),
         #   [n_left+1..]=brazo derecho (del centro hacia afuera).
@@ -40,17 +40,17 @@ class PivotGiro:
         # theta_0: heading actual del centroide, usado para determinar
         #   qué punta está físicamente a la izquierda/derecha en este
         #   instante (no el índice con el que se construyó la V).
-        n = len(initial_positions)
+        n = len(posiciones_iniciales)
         if n < 3 or n % 2 == 0:
             raise ValueError("PivotGiro requiere un número impar de robots >= 3")
         if omega <= 0.0:
             raise ValueError("omega debe ser > 0")
 
-        self._pos = {i: tuple(p) for i, p in enumerate(initial_positions)}
+        self._pos = {i: tuple(p) for i, p in enumerate(posiciones_iniciales)}
         n_per_arm = (n - 1) // 2
 
-        arm_a_tip = n_per_arm   # índice de la punta del brazo "A" (construido con +angle_v)
-        arm_b_tip = n - 1       # índice de la punta del brazo "B" (construido con -angle_v)
+        arm_a_tip = n_per_arm   # índice de la punta del brazo "A" (construido con +angulo_v)
+        arm_b_tip = n - 1       # índice de la punta del brazo "B" (construido con -angulo_v)
 
         # Vector perpendicular al heading actual, apuntando a la izquierda
         # del centroide (rotar el heading +90°).
@@ -113,7 +113,7 @@ class PivotGiroSecuencia:
     fases hay ni de qué tipo son.
     """
 
-    def __init__(self, initial_positions, fases, omega, v_max, theta_0=0.0):
+    def __init__(self, posiciones_iniciales, fases, omega, v_max, theta_0=0.0):
         # fases: lista de tuplas. Cada elemento es
         #   ('giro', angulo_rad)   -> pivota ese ángulo (signo = sentido)
         #   ('avanzar', distancia) -> la formación avanza en línea recta esa
@@ -122,11 +122,11 @@ class PivotGiroSecuencia:
         #        donde apunta la formación" tras los giros previos.
         # theta_0: heading inicial de la formación (el que define su
         #        orientación de partida, p.ej. el mismo usado para construir
-        #        initial_positions), sobre el que se acumulan los giros.
+        #        posiciones_iniciales), sobre el que se acumulan los giros.
         if not fases:
             raise ValueError("PivotGiroSecuencia requiere al menos una fase")
 
-        self._pos    = {i: tuple(p) for i, p in enumerate(initial_positions)}
+        self._pos    = {i: tuple(p) for i, p in enumerate(posiciones_iniciales)}
         self._fases  = list(fases)
         self._omega  = omega
         self._v_max  = v_max
@@ -142,7 +142,7 @@ class PivotGiroSecuencia:
         tipo, valor = self._fases[self._fase_i]
         if tipo == 'giro':
             self._sub = PivotGiro(
-                initial_positions = [self._pos[i] for i in range(len(self._pos))],
+                posiciones_iniciales = [self._pos[i] for i in range(len(self._pos))],
                 angle_total       = valor,
                 omega             = self._omega,
                 theta_0           = self.theta,
@@ -220,11 +220,11 @@ class PivotGiroWaypoints:
     ANG_TOL  = 1e-3   # rad; error angular por debajo del cual se da el giro por terminado
     KP       = 2.0    # ganancia proporcional del control de giro
 
-    def __init__(self, initial_positions, waypoints, omega, v_max, theta_0=0.0):
+    def __init__(self, posiciones_iniciales, waypoints, omega, v_max, theta_0=0.0):
         if not waypoints:
             raise ValueError("PivotGiroWaypoints requiere al menos un waypoint")
 
-        self._pos       = {i: tuple(p) for i, p in enumerate(initial_positions)}
+        self._pos       = {i: tuple(p) for i, p in enumerate(posiciones_iniciales)}
         self._waypoints = list(waypoints)
         self._omega     = omega
         self._v_max     = v_max
@@ -381,11 +381,11 @@ class PivotGiroWaypointsV2:
     ANG_TOL = 1e-3   # rad
     KP      = 2.0    # ganancia proporcional del control de giro
 
-    def __init__(self, initial_positions, waypoints, omega, v_max, theta_0=0.0):
+    def __init__(self, posiciones_iniciales, waypoints, omega, v_max, theta_0=0.0):
         if not waypoints:
             raise ValueError("PivotGiroWaypointsV2 requiere al menos un waypoint")
 
-        self._pos       = {i: tuple(p) for i, p in enumerate(initial_positions)}
+        self._pos       = {i: tuple(p) for i, p in enumerate(posiciones_iniciales)}
         self._waypoints = list(waypoints)
         self._omega     = omega
         self._v_max     = v_max

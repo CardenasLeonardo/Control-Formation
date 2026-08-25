@@ -18,11 +18,11 @@ LEADER_X = 0.0
 LEADER_Y = 0.0
 
 
-def compute_initial_positions(n, leader_id, angle_v, d):
+def compute_initial_positions(n, id_lider, angulo_v, d):
     """
     Posiciones iniciales en formación V con theta_leader=0 (líder mirando al este).
     Líder en (LEADER_X, LEADER_Y). Seguidores en sus anclas virtuales:
-    r_i = R(θ_L ± angle_v) * [-k*d, 0].
+    r_i = R(θ_L ± angulo_v) * [-k*d, 0].
     """
 
     n_followers = n - 1
@@ -33,17 +33,17 @@ def compute_initial_positions(n, leader_id, angle_v, d):
         c, s = math.cos(theta), math.sin(theta)
         return c * vx - s * vy, s * vx + c * vy
 
-    leader_num = int(leader_id.replace('robot', ''))
+    leader_num = int(id_lider.replace('robot', ''))
     positions  = {leader_num: (LEADER_X, LEADER_Y)}
 
     idx = 1
     for k in range(1, n_left + 1):
-        rx, ry = rot(angle_v, -k * d, 0.0)
+        rx, ry = rot(angulo_v, -k * d, 0.0)
         positions[idx] = (round(LEADER_X + rx, 4), round(LEADER_Y + ry, 4))
         idx += 1
 
     for k in range(1, n_right + 1):
-        rx, ry = rot(-angle_v, -k * d, 0.0)
+        rx, ry = rot(-angulo_v, -k * d, 0.0)
         positions[idx] = (round(LEADER_X + rx, 4), round(LEADER_Y + ry, 4))
         idx += 1
 
@@ -53,19 +53,19 @@ def compute_initial_positions(n, leader_id, angle_v, d):
 def launch_setup(context, *args, **kwargs):
 
     n             = int(LaunchConfiguration('n_robots').perform(context))
-    R             = float(LaunchConfiguration('neighbor_radius').perform(context))
-    leader_id     = LaunchConfiguration('leader_id').perform(context)
-    angle_v       = float(LaunchConfiguration('angle_v').perform(context))
+    R             = float(LaunchConfiguration('radio_vecinos').perform(context))
+    id_lider     = LaunchConfiguration('id_lider').perform(context)
+    angulo_v       = float(LaunchConfiguration('angulo_v').perform(context))
     d             = float(LaunchConfiguration('d').perform(context))
     waypoints_str = LaunchConfiguration('waypoints').perform(context)
     t_final       = float(LaunchConfiguration('t_final').perform(context))
-    save_dir      = LaunchConfiguration('save_dir').perform(context)
-    record_gif    = LaunchConfiguration('record_gif').perform(context).lower() == 'true'
+    directorio_guardado      = LaunchConfiguration('directorio_guardado').perform(context)
+    grabar_gif    = LaunchConfiguration('grabar_gif').perform(context).lower() == 'true'
     camera_height = float(LaunchConfiguration('camera_height').perform(context))
     gif_fps       = float(LaunchConfiguration('gif_fps').perform(context))
     waypoints     = [float(v) for v in waypoints_str.split(',')]
 
-    init_pos = compute_initial_positions(n, leader_id, angle_v, d)
+    init_pos = compute_initial_positions(n, id_lider, angulo_v, d)
 
     articubot_pkg = get_package_share_directory('articubot_one')
     gazebo_launch = os.path.join(
@@ -95,7 +95,7 @@ def launch_setup(context, *args, **kwargs):
         )
     )
 
-    if record_gif:
+    if grabar_gif:
         actions.append(TimerAction(period=2.0, actions=[
             Node(
                 package='gazebo_ros',
@@ -114,7 +114,7 @@ def launch_setup(context, *args, **kwargs):
     for i in range(n):
         ns    = f'robot{i}'
         x0, y0 = init_pos.get(i, (0.0, i * 1.5))
-        delay = 3.0 + i * 1.5
+        retardo = 3.0 + i * 1.5
 
         rsp_node = IncludeLaunchDescription(
             PythonLaunchDescriptionSource(rsp_launch),
@@ -133,7 +133,7 @@ def launch_setup(context, *args, **kwargs):
             output='screen'
         )
 
-        if ns == leader_id:
+        if ns == id_lider:
             control_node = Node(
                 package='control_nodes',
                 executable='navigate_waypoints_pva',
@@ -153,10 +153,10 @@ def launch_setup(context, *args, **kwargs):
                 name='consenso',
                 namespace=ns,
                 parameters=[{
-                    'consensus_type': 'formacion',
-                    'leader_id':      leader_id,
+                    'tipo_consenso': 'formacion',
+                    'id_lider':      id_lider,
                     'n_robots':       n,
-                    'angle_v':        angle_v,
+                    'angulo_v':        angulo_v,
                     'd':              d,
                     'beta':           2.0,
                     'k1':             1.0,
@@ -165,15 +165,15 @@ def launch_setup(context, *args, **kwargs):
                     'wmax':           0.8,
                     # PVA solo como saturación (sin evasión por LiDAR),
                     # como en el nodo de formación original
-                    'd_safe':         0.0,
-                    'd_influence':    0.0,
+                    'd_seguro':         0.0,
+                    'd_influencia':    0.0,
                 }],
                 output='screen'
             )
 
-        actions.append(TimerAction(period=delay,       actions=[rsp_node]))
-        actions.append(TimerAction(period=delay + 0.5, actions=[spawn_node]))
-        actions.append(TimerAction(period=delay + 1.5, actions=[control_node]))
+        actions.append(TimerAction(period=retardo,       actions=[rsp_node]))
+        actions.append(TimerAction(period=retardo + 0.5, actions=[spawn_node]))
+        actions.append(TimerAction(period=retardo + 1.5, actions=[control_node]))
 
     # AIRE y plotter después de que todos los robots estén activos
     late_delay = 3.0 + n * 1.5 + 2.0
@@ -183,7 +183,7 @@ def launch_setup(context, *args, **kwargs):
             package='simulador',
             executable='aire',
             name='aire',
-            parameters=[{'neighbor_radius': R}],
+            parameters=[{'radio_vecinos': R}],
             output='screen'
         )
     ]))
@@ -194,44 +194,44 @@ def launch_setup(context, *args, **kwargs):
             executable='states_plotter_v2',
             name='states_plotter_v2',
             parameters=[{
-                'save_dir':          save_dir,
+                'directorio_guardado':          directorio_guardado,
                 't_final':           t_final,   # respaldo de seguridad
-                'n_robots_expected': n,
+                'n_robots_esperados': n,
                 # Líder físico real (navigate_waypoints_pva) + offset de V:
                 # el ideal de cada robot es la pose del líder más su offset,
                 # misma fórmula que usa consenso_node (ConsensusFormation).
-                'error_reference':      'leader_robot',
-                'formation_leader_id':  leader_id,
-                'formation_angle_v':    angle_v,
-                'formation_d':          d,
-                # Guarda al completar el loop (antes de que gif_recorder mate
-                # este proceso con su auto_shutdown/pkill al terminar antes).
-                'stop_mode':    'goal',
-                'goal_topic':   f'/{leader_id}/final_goal_reached',
-                'stop_delay':   1.0,
+                'referencia_error':      'leader_robot',
+                'id_lider_formacion':  id_lider,
+                'angulo_v_formacion':    angulo_v,
+                'd_formacion':          d,
+                # Guarda al completar el bucle (antes de que gif_recorder mate
+                # este proceso con su apagado_automatico/pkill al terminar antes).
+                'modo_parada':    'goal',
+                'topico_meta':   f'/{id_lider}/meta_final_alcanzada',
+                'retardo_parada':   1.0,
             }],
             output='screen'
         )
     ]))
 
-    if record_gif:
+    if grabar_gif:
         actions.append(TimerAction(period=late_delay, actions=[
             Node(
                 package='simulador',
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      save_dir,
+                    'directorio_guardado':      directorio_guardado,
                     't_final':       t_final,   # respaldo de seguridad
                     'fps':           gif_fps,
                     'gif_name':      'formacion.gif',
-                    # Cierra al completar el loop (navigate_waypoints_pva
+                    # Cierra al completar el bucle (navigate_waypoints_pva
                     # publica esto al llegar al último waypoint), no por
                     # tiempo fijo — mismo criterio que vs_formacion*.
-                    'stop_mode':     'goal',
-                    'goal_topic':    f'/{leader_id}/final_goal_reached',
-                    'stop_delay':    2.0,
-                    'auto_shutdown': True,
+                    'modo_parada':     'goal',
+                    'topico_meta':    f'/{id_lider}/meta_final_alcanzada',
+                    'retardo_parada':    2.0,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -243,7 +243,7 @@ def launch_setup(context, *args, **kwargs):
     #         executable='pva_plotter',
     #         name='pva_plotter',
     #         parameters=[{
-    #             'save_dir': save_dir,
+    #             'directorio_guardado': directorio_guardado,
     #             't_final':  t_final,
     #         }],
     #         output='screen'
@@ -259,13 +259,13 @@ def generate_launch_description():
         DeclareLaunchArgument('n_robots',
             default_value='5',
             description='Total de robots (líder + seguidores)'),
-        DeclareLaunchArgument('neighbor_radius',
+        DeclareLaunchArgument('radio_vecinos',
             default_value='10.0',
             description='Radio de percepción AIRE (m)'),
-        DeclareLaunchArgument('leader_id',
+        DeclareLaunchArgument('id_lider',
             default_value='robot0',
             description='Namespace del robot líder'),
-        DeclareLaunchArgument('angle_v',
+        DeclareLaunchArgument('angulo_v',
             default_value='0.7854',
             description='Ángulo de apertura de la V (rad), default π/4 = 45°'),
         DeclareLaunchArgument('d',
@@ -280,10 +280,10 @@ def generate_launch_description():
         DeclareLaunchArgument('t_final',
             default_value='120.0',
             description='Duración de la simulación (s)'),
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/formacion',
             description='Directorio donde se guardan las figuras'),
-        DeclareLaunchArgument('record_gif',
+        DeclareLaunchArgument('grabar_gif',
             default_value='true',
             description='Si es true, spawnea la cámara cenital y graba un GIF de la simulación'),
         DeclareLaunchArgument('camera_height',

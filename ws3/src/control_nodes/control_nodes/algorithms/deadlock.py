@@ -4,40 +4,33 @@ import math
 class Deadlock:
 
     def __init__(self,
-                 speed_thr=0.005,
-                 distance_tol=0.20,
-                 v_z_margin=0.05,
-                 vertex_smoothing=0.4,
-                 min_track_similarity=0.8):
+                 umbral_velocidad=0.005,
+                 tol_distancia=0.20,
+                 margen_v_z=0.05,
+                 pva=None):
 
-        self.speed_thr     = speed_thr
-        self.distance_tol  = distance_tol
-        # Margen que debe bajar V(z) respecto a v_z_previous para
-        # confirmar la salida de deadlock (evita oscilar entrando y
-        # saliendo por ruido numérico de un tick a otro).
-        self.v_z_margin    = v_z_margin
-        # Filtro exponencial (0,1] al perseguir el vértice de la arista:
-        # 1.0 = saltar directo al vértice cada tick (bang-bang); valores
-        # menores promedian con el comando previo para que el cambio de
-        # vértice tick a tick no sea un salto brusco.
-        self.vertex_smoothing = vertex_smoothing
-        # Similitud angular mínima (coseno del ángulo entre normales)
-        # para aceptar una restricción como "la evolución" de la
-        # rastreada (ver track_constraint). 1.0 = misma dirección exacta;
-        # 0.8 ≈ hasta 37° de giro entre ticks consecutivos.
-        self.min_track_similarity = min_track_similarity
+        self.umbral_velocidad = umbral_velocidad
+        self.tol_distancia    = tol_distancia
+        self.margen_v_z       = margen_v_z
+        # Instancia de PVA — se reutiliza compute_polygon() para armar,
+        # en modo deadlock, el polígono ACOTADO de solo los límites de
+        # caja (v_max/w_max) + la restricción rastreada. El polígono
+        # completo del PVA (con TODAS las restricciones del LIDAR) sigue
+        # calculándose igual, sin cambios, para el QP y para graficarlo
+        # gris de fondo — el acotado es exclusivamente de dónde sale el
+        # vértice perseguido en deadlock.
+        self.pva = pva
+        self.en_deadlock = False
 
-        self.is_deadlocked = False
 
-        # --- Estrategia de bordeo: estado expuesto para graficar ---
         self.selected_constraint = None   # (A, B, C) rastreada
         self.selected_direction  = 0      # 1 = sR, -1 = sL, 0 = sin definir
-        self.selected_vertex     = None   # vértice perseguido (sin suavizar)
+        self.selected_vertex     = None   # vértice perseguido
         self.other_vertex        = None   # otro extremo de la misma arista
-        self._smoothed_command   = None   # último comando YA suavizado
+        self.bounded_polygon     = None   # polígono acotado: caja + restricción rastreada
 
         self.v_z          = 0.0   # V(z) actual
-        self.v_z_previous = 0.0   # V(z) capturado al ENTRAR en deadlock
+        self.v_z_anterior = 0.0   # V(z) capturado al ENTRAR en deadlock
 
     # --------------------------------------------------
     # LYAPUNOV
@@ -55,32 +48,32 @@ class Deadlock:
     # DETECTAR DEADLOCK_IN
     # --------------------------------------------------
 
-    def detect_deadlock_in(self, u_star, distance=None):
+    def detect_deadlock_in(self, u_star, distancia=None):
         """Condición de ENTRADA a deadlock: ‖u*‖ casi cero y (si se
         conoce la distancia a la meta) el robot todavía no llegó."""
         speed     = math.hypot(u_star[0], u_star[1])
-        near_goal = distance is not None and distance <= self.distance_tol
+        near_goal = distancia is not None and distancia <= self.tol_distancia
 
-        self.is_deadlocked = speed < self.speed_thr and not near_goal
-        return self.is_deadlocked
+        self.en_deadlock = speed < self.umbral_velocidad and not near_goal
+        return self.en_deadlock
 
     # --------------------------------------------------
     # DETECTAR DEADLOCK_OUT
     # --------------------------------------------------
 
-    def detect_deadlock_out(self, distance=None):
+    def detect_deadlock_out(self, distancia=None):
         """Condición de SALIDA de deadlock, independiente de la
         estrategia de bordeo: el robot ya llegó a la meta, o V(z) bajó
-        más de v_z_margin respecto al valor capturado al ENTRAR
-        (v_z_previous) — es decir, en el camino de bordeo se encontró un
+        más de margen_v_z respecto al valor capturado al ENTRAR
+        (v_z_anterior) — es decir, en el camino de bordeo se encontró un
         punto genuinamente más cerca de la meta y libre. El margen evita
         confirmar la salida por una mejora minúscula/ruido de un tick."""
-        near_goal = distance is not None and distance <= self.distance_tol
-        improved  = (self.v_z_previous - self.v_z) > self.v_z_margin
+        near_goal = distancia is not None and distancia <= self.tol_distancia
+        improved  = (self.v_z_anterior - self.v_z) > self.margen_v_z
 
         cleared = near_goal or improved
         if cleared:
-            self.is_deadlocked = False
+            self.en_deadlock = False
 
         return cleared
 
@@ -88,10 +81,28 @@ class Deadlock:
     # SELECCIONAR RESTRICCIÓN
     # --------------------------------------------------
 
-    def select_constraint(self, constraints, vertices, tol=1e-4):
-        """Restricción bloqueante: la de menor distancia perpendicular
-        al origen, entre las que realmente forman una arista del
-        polígono (dos de sus vértices sobre la recta A*v + B*w = C)."""
+    @staticmethod
+    def is_box_limit(constraint, tol=1e-9):
+        """True si `constraint` es uno de los 4 límites fijos de caja
+        (±1,0,vmax) / (0,±1,wmax) que build_constraints agrega siempre
+        en pva.py — no vienen de ningún rayo del LIDAR, son constantes.
+        Se excluyen del rastreo (track_constraint) porque su normal
+        tiene similitud coseno EXACTAMENTE 1.0 consigo misma en cada
+        tick: si el rastreo llega a caer en un límite, ningún rayo real
+        (con normal apenas distinta) puede volver a superarlo, y el
+        tracking queda atrapado ahí para siempre aunque el polígono real
+        siga cambiando — confirmado en corridas reales (theta y
+        constraint congelados minutos enteros tras caer en (0,-1,wmax))."""
+        A, B, _C = constraint
+        return (abs(abs(A) - 1.0) < tol and abs(B) < tol) or \
+               (abs(A) < tol and abs(abs(B) - 1.0) < tol)
+
+    @staticmethod
+    def active_constraints(constraints, vertices, tol=1e-4):
+        """Restricciones que realmente forman una arista del polígono
+        ACTUAL (dos de sus vértices sobre la recta A*v + B*w = C) —
+        descarta las que, aunque presentes en `constraints`, no llegan a
+        tocar el polígono resultante del recorte de semiplanos."""
         active = []
         for A, B, C in constraints:
             on_line = 0
@@ -100,6 +111,12 @@ class Deadlock:
                     on_line += 1
             if on_line >= 2:
                 active.append((A, B, C))
+        return active
+
+    def select_constraint(self, constraints, vertices, tol=1e-4):
+        """Restricción bloqueante: la de menor distancia perpendicular
+        al origen, entre las activas (ver active_constraints)."""
+        active = self.active_constraints(constraints, vertices, tol)
 
         pool = active if active else constraints
         if not pool:
@@ -108,9 +125,9 @@ class Deadlock:
         best         = None
         best_distance = None
         for A, B, C in pool:
-            distance = abs(C) / math.hypot(A, B)
-            if best_distance is None or distance < best_distance:
-                best_distance = distance
+            distancia = abs(C) / math.hypot(A, B)
+            if best_distance is None or distancia < best_distance:
+                best_distance = distancia
                 best          = (A, B, C)
 
         return best
@@ -131,25 +148,39 @@ class Deadlock:
     # SELECCIONAR VÉRTICE
     # --------------------------------------------------
 
-    def select_vertex(self, vertices, constraint, direction, tol=1e-4):
-        """Vértice de la arista definida por constraint más al frente
-        en la dirección elegida — se usa solo para graficar hacia dónde
-        apunta el bordeo. El otro extremo de la misma arista queda en
-        self.other_vertex."""
-        if constraint is None:
-            self.other_vertex = None
-            return None
+    def select_vertex(self, constraint, direction, fallback=None, tol=1e-4):
+        """Vértice de la arista rastreada ACTUAL — depende solo de
+        constraint y direction de este mismo tick.
+
+        En modo deadlock, el vértice NO sale del polígono completo del
+        PVA (todas las restricciones del LIDAR) — sale del polígono
+        ACOTADO formado únicamente por los límites de caja (v_max/w_max)
+        y la restricción rastreada, reconstruido acá con
+        pva.compute_polygon([constraint]) (mismo clipping que ya usa
+        PVA, reutilizado). Ese polígono acotado queda expuesto en
+        self.bounded_polygon para graficarlo.
+
+        Entre los dos extremos de esa arista (on_edge, en el orden en
+        que vienen del polígono acotado), se asocia directamente:
+        direction==1 -> on_edge[1], direction==-1 -> on_edge[0]."""
+        if constraint is None or self.pva is None:
+            self.bounded_polygon = None
+            return fallback
+
+        bounded = self.pva.compute_polygon([constraint])
+        self.bounded_polygon = bounded
+
+        if len(bounded) < 3:
+            return fallback
 
         A, B, C = constraint
-        on_edge = [(v, w) for v, w in vertices if abs(A * v + B * w - C) < tol]
+        on_edge = [(v, w) for v, w in bounded if abs(A * v + B * w - C) < tol]
         if len(on_edge) < 2:
-            self.other_vertex = None
-            return None
+            return fallback
 
-        v_hi = max(on_edge, key=lambda p: p[1])
-        v_lo = min(on_edge, key=lambda p: p[1])
+        p0, p1 = on_edge[0], on_edge[1]
 
-        selected, other  = (v_lo, v_hi) if direction == 1 else (v_hi, v_lo)
+        selected, other = (p1, p0) if direction == 1 else (p0, p1)
         self.other_vertex = other
         return selected
 
@@ -157,20 +188,38 @@ class Deadlock:
     # RASTREAR LA MISMA RESTRICCIÓN ENTRE TICKS
     # --------------------------------------------------
 
-    def track_constraint(self, tracked, constraints):
-        """Restricción, entre las del tick actual, que corresponde a la
-        EVOLUCIÓN de `tracked` (la fijada al entrar en deadlock) — no la
-        "más bloqueante" recalculada desde cero. Se compara por
-        similitud angular: el producto punto entre las normales (A,B)
-        de cada restricción, normalizado, da el coseno del ángulo entre
-        ellas. C se ignora a propósito — cambia mucho solo porque el
-        robot se acerca o aleja del obstáculo, no porque sea uno
-        distinto; la dirección de la normal en cambio varía poco y de
-        forma predecible tick a tick si es la misma pared/obstáculo.
-        Si ninguna restricción actual queda lo bastante alineada
-        (similitud < min_track_similarity), se repite `tracked` tal
-        cual, en vez de saltar de identidad."""
-        if tracked is None or not constraints:
+    def track_constraint(self, tracked, constraints, vertices, tol=1e-4):
+        """Restricción, entre las ACTIVAS del tick actual (ver
+        active_constraints — las que realmente forman una arista visible
+        del polígono completo), que corresponde a la EVOLUCIÓN de
+        `tracked` (la fijada al entrar en deadlock) — no la "más
+        bloqueante" recalculada desde cero. Se compara por similitud
+        angular: el producto punto entre las normales (A,B) de cada
+        restricción, normalizado, da el coseno del ángulo entre ellas. C
+        se ignora a propósito — cambia mucho solo porque el robot se
+        acerca o aleja del obstáculo, no porque sea uno distinto; la
+        dirección de la normal en cambio varía poco y de forma
+        predecible tick a tick si es la misma pared/obstáculo. Siempre se
+        toma la de mayor proyección (similitud), sin umbral mínimo.
+
+        Exigir "activa" garantiza que la restricción rastreada (la línea
+        roja del plot) siempre coincida con una arista real y visible
+        del polígono completo — sin este filtro, podía terminar
+        rastreando una normal ya dominada por otras restricciones más
+        estrictas, que no delimitaba nada visible.
+
+        Además se excluyen los 4 límites de caja (ver is_box_limit):
+        su similitud coseno consigo mismos es exactamente 1.0, así que
+        una vez que el rastreo cae en uno, ningún rayo real del LIDAR
+        puede volver a superarlo — queda atrapado ahí indefinidamente
+        aunque el polígono real siga cambiando (confirmado en corridas
+        reales: constraint y theta congelados minutos enteros)."""
+        if tracked is None:
+            return tracked
+
+        active = [c for c in self.active_constraints(constraints, vertices, tol)
+                  if not self.is_box_limit(c)]
+        if not active:
             return tracked
 
         tA, tB, _tC = tracked
@@ -180,7 +229,7 @@ class Deadlock:
 
         best            = None
         best_similarity = None
-        for A, B, C in constraints:
+        for A, B, C in active:
             norm = math.hypot(A, B)
             if norm < 1e-12:
                 continue
@@ -189,93 +238,55 @@ class Deadlock:
                 best_similarity = similarity
                 best            = (A, B, C)
 
-        if best is not None and best_similarity >= self.min_track_similarity:
-            return best
-        return tracked
+        return best if best is not None else tracked
 
     # --------------------------------------------------
-    # COMANDO: PERSEGUIR EL VÉRTICE, SUAVIZADO
+    # APLICAR
     # --------------------------------------------------
 
-    def smooth_vertex_command(self, target_vertex):
-        """El vértice objetivo se recalcula cada tick sobre el polígono
-        actual (select_vertex ya lo hizo, con la arista rastreada) — a
-        medida que el robot avanza y el LIDAR cambia, ese vértice se va
-        moviendo, y con él el comando. Un vértice SÍ tiene magnitud real
-        (está en el borde del polígono, lejos del origen), a diferencia
-        de proyectar sobre la propia recta que causó el atasco. El
-        filtro exponencial evita que el cambio de un vértice a otro se
-        sienta como un salto brusco."""
-        if target_vertex is None:
-            return self._smoothed_command
+    def apply(self, _u_ref, u_star, constraints, vertices, distancia=None, alpha=None):
+        self.v_z = self.lyapunov(distancia, alpha)
 
-        if self._smoothed_command is None:
-            self._smoothed_command = target_vertex
-        else:
-            beta = self.vertex_smoothing
-            prev_v, prev_w = self._smoothed_command
-            self._smoothed_command = (
-                beta * target_vertex[0] + (1.0 - beta) * prev_v,
-                beta * target_vertex[1] + (1.0 - beta) * prev_w,
-            )
+        # DEBUG: criterio de salida deshabilitado a propósito — una vez
+        # que entra en deadlock, se queda en modo bordeo indefinidamente.
+        # Así se aísla el rastreo de arista/vértice del efecto bang-bang,
+        # sin la variable extra de entrar/salir alternadamente.
+        was_deadlocked = self.en_deadlock
+        if not self.en_deadlock:
+            self.detect_deadlock_in(u_star, distancia)
 
-        return self._smoothed_command
-
-    # --------------------------------------------------
-    # APPLY
-    # --------------------------------------------------
-
-    def apply(self, _u_ref, u_star, constraints, vertices, distance=None, alpha=None):
-        self.v_z = self.lyapunov(distance, alpha)
-
-        was_deadlocked = self.is_deadlocked
-        if self.is_deadlocked:
-            self.detect_deadlock_out(distance)
-        else:
-            self.detect_deadlock_in(u_star, distance)
-
-        if self.is_deadlocked:
+        if self.en_deadlock:
             if not was_deadlocked:
-                # V(z) capturado justo al momento de entrar en deadlock,
-                # referencia contra la que se mide el progreso del bordeo.
-                self.v_z_previous = self.v_z
+                # T(0): se impone la arista bloqueante y la dirección de
+                # búsqueda — no hay arista anterior todavía.
+                self.v_z_anterior = self.v_z
 
-                # Restricción y dirección se fijan UNA SOLA VEZ, al
-                # entrar en deadlock — no en cada tick. Recalcular la
-                # "más bloqueante" desde cero cada tick hacía que, justo
-                # cuando el punto más cercano cruza el rumbo del robot
-                # (bearing≈0°), la dirección se invirtiera de golpe: el
-                # robot oscila en el sitio en vez de rodear el obstáculo.
                 self.selected_constraint = self.select_constraint(constraints, vertices)
                 self.selected_direction  = self.select_direction(self.selected_constraint)
             else:
-                # Ya en deadlock: se sigue la EVOLUCIÓN de la misma
-                # restricción (el LIDAR cambia tick a tick), nunca se
-                # reelige "la más bloqueante" ni se recalcula la dirección.
+                # T(N): se rastrea la arista más parecida a la anterior
+                # (mayor proyección de normales). La dirección no se
+                # recalcula.
                 self.selected_constraint = self.track_constraint(
-                    self.selected_constraint, constraints
+                    self.selected_constraint, constraints, vertices
                 )
 
-            # Vértice de la arista rastreada, recalculado sobre el
-            # polígono ACTUAL — al cambiar el LIDAR tick a tick, este
-            # vértice se va desplazando (efectivamente "se van
-            # seleccionando otros vértices" a medida que el robot avanza
-            # y rodea el obstáculo).
+            # El vértice sale del polígono ACOTADO (caja + restricción
+            # rastreada, ver select_vertex), no del polígono completo del
+            # PVA. Si por algún motivo no queda bien definido este tick,
+            # se retiene el vértice del tick anterior (fallback).
             self.selected_vertex = self.select_vertex(
-                vertices, self.selected_constraint, self.selected_direction
+                self.selected_constraint, self.selected_direction,
+                fallback=self.selected_vertex
             )
 
-            u_final = self.smooth_vertex_command(self.selected_vertex)
-            if u_final is None:
-                # Primer tick del deadlock y la arista no quedó bien
-                # definida todavía: respaldo temporal.
-                u_final = u_star
+            u_final = self.selected_vertex if self.selected_vertex is not None else u_star
         else:
             self.selected_constraint = None
             self.selected_direction  = 0
             self.selected_vertex     = None
             self.other_vertex        = None
-            self._smoothed_command   = None
+            self.bounded_polygon     = None
             u_final = u_star
 
-        return u_final, self.is_deadlocked
+        return u_final, self.en_deadlock

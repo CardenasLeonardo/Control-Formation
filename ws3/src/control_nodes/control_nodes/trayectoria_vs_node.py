@@ -17,7 +17,7 @@ from std_msgs.msg import Bool
 # Para probar un algoritmo nuevo:
 #   1. Escríbelo en control_nodes/algorithms/ (misma interfaz: una
 #      clase con x, y, theta, step(dt), done — y/o una función
-#      compute_formation_offsets(n_robots, theta_v, angle_v, d)).
+#      compute_formation_offsets(n_robots, theta_v, angulo_v, d)).
 #      Ver trayectoria_vs_2.py para un ejemplo de punto de partida.
 #   2. Cambia el import de abajo al módulo nuevo.
 # ==================================================================
@@ -58,16 +58,16 @@ class TrayectoriaVSNode(Node):
 
         # --- Parámetros: SIN default real — todos deben venir del launch ---
         self.declare_parameter('n_robots',    0)
-        self.declare_parameter('angle_v',     0.0)
+        self.declare_parameter('angulo_v',     0.0)
         self.declare_parameter('d',           0.0)
         self.declare_parameter('waypoints',   [])
         self.declare_parameter('v_max',       0.0)
-        self.declare_parameter('start_delay', 0.0)
+        self.declare_parameter('retardo_inicio', 0.0)
 
         self.n           = self.get_parameter('n_robots').value
-        self.av          = self.get_parameter('angle_v').value
+        self.av          = self.get_parameter('angulo_v').value
         self.d_form      = self.get_parameter('d').value
-        self.start_delay = self.get_parameter('start_delay').value
+        self.retardo_inicio = self.get_parameter('retardo_inicio').value
         v_max            = self.get_parameter('v_max').value
 
         wp_flat = list(self.get_parameter('waypoints').value)
@@ -93,16 +93,16 @@ class TrayectoriaVSNode(Node):
         self.move_cli  = self.create_client(SetEntityState, '/gazebo/set_entity_state')
 
         # --- Publicadores ---
-        self.vs_pub   = self.create_publisher(RobotState, '/virtual_structure', 10)
+        self.vs_pub   = self.create_publisher(RobotState, '/estructura_virtual', 10)
         # Relay al plotter: se anuncia como un "robot" más para reutilizar
-        # states_plotter_v2 en modo trajectory_only sin cambios.
-        self.plot_pub = self.create_publisher(RobotState, '/robot_states_plot', 10)
-        self.done_pub = self.create_publisher(Bool, 'final_goal_reached', 10)
+        # states_plotter_v2 en modo solo_trayectoria sin cambios.
+        self.plot_pub = self.create_publisher(RobotState, '/estados_robots_grafica', 10)
+        self.done_pub = self.create_publisher(Bool, 'meta_final_alcanzada', 10)
 
         self.create_timer(self.DT, self.tick)
         self.get_logger().info(
             f'TrayectoriaVS | n={self.n}  d={self.d_form}  '
-            f'start_delay={self.start_delay}s  wps={self.tray.n_waypoints}'
+            f'retardo_inicio={self.retardo_inicio}s  wps={self.tray.n_waypoints}'
         )
 
     # --- Offsets actuales del set completo de referencias ---
@@ -125,7 +125,7 @@ class TrayectoriaVSNode(Node):
             req.initial_pose.orientation.w = 1.0
             req.reference_frame            = 'world'
             self.spawn_cli.call_async(req)
-        self.get_logger().info(f'Esferas de referencia spawneadas. Esperando {self.start_delay}s...')
+        self.get_logger().info(f'Esferas de referencia spawneadas. Esperando {self.retardo_inicio}s...')
 
     # --- Mover todas las esferas a las posiciones actuales ---
     def _move_spheres(self):
@@ -143,20 +143,20 @@ class TrayectoriaVSNode(Node):
     # --- Publicar posición del centroide ---
     def _publish_state(self):
         msg = RobotState()
-        msg.robot_id = 'virtual_structure'
+        msg.id_robot = 'estructura_virtual'
         msg.x        = float(self.tray.x)
         msg.y        = float(self.tray.y)
         msg.theta    = float(self.tray.theta)
         self.vs_pub.publish(msg)
 
         plot_msg = RobotState()
-        plot_msg.robot_id = 'vs'
+        plot_msg.id_robot = 'vs'
         plot_msg.x        = float(self.tray.x)
         plot_msg.y        = float(self.tray.y)
         plot_msg.theta    = float(self.tray.theta)
         self.plot_pub.publish(plot_msg)
 
-    # --- Loop principal ---
+    # --- Bucle principal ---
     def tick(self):
         # 1. Spawn en cuanto /spawn_entity esté disponible
         if not self._spawned:
@@ -165,8 +165,8 @@ class TrayectoriaVSNode(Node):
                 self._spawned = True
             return
 
-        # 2. Publicar posición inicial mientras se espera start_delay
-        if self._ticks_waited * self.DT < self.start_delay:
+        # 2. Publicar posición inicial mientras se espera retardo_inicio
+        if self._ticks_waited * self.DT < self.retardo_inicio:
             self._ticks_waited += 1
             self._publish_state()
             return

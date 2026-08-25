@@ -23,7 +23,7 @@ ROBOT_Z = 0.1
 ROBOT_YAW = 0.0
 
 # Fila de piezas: delante del robot en +X, centrada en Y respecto a él.
-# Piezas juntas (spacing chico) para que la captura no se alargue, pero
+# Piezas juntas (espaciado chico) para que la captura no se alargue, pero
 # con suficiente separación del chasis del robot (0.3x0.3) para que no
 # se solapen visualmente en la vista isométrica.
 PARTS_START_X = ROBOT_X + 0.9
@@ -72,11 +72,11 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/presentacion',
             description='Directorio donde se guarda la captura'),
 
-        DeclareLaunchArgument('file_name',
+        DeclareLaunchArgument('nombre_archivo',
             default_value='robot_parts.png',
             description='Nombre del archivo de la captura'),
 
@@ -112,9 +112,9 @@ def generate_launch_description():
                 executable='spawn_parts_demo',
                 name='spawn_parts_demo',
                 parameters=[{
-                    'start_x': PARTS_START_X,
-                    'start_y': PARTS_START_Y,
-                    'spacing': PARTS_SPACING,
+                    'inicio_x': PARTS_START_X,
+                    'inicio_y': PARTS_START_Y,
+                    'espaciado': PARTS_SPACING,
                 }],
                 output='screen',
             )
@@ -140,10 +140,10 @@ def generate_launch_description():
                 executable='snapshot_camera',
                 name='snapshot_camera',
                 parameters=[{
-                    'image_topic': '/isometric_camera/image_raw',
-                    'save_dir':    LaunchConfiguration('save_dir'),
-                    'file_name':   LaunchConfiguration('file_name'),
-                    'delay':       0.0,
+                    'topico_imagen': '/isometric_camera/image_raw',
+                    'directorio_guardado':    LaunchConfiguration('directorio_guardado'),
+                    'nombre_archivo':   LaunchConfiguration('nombre_archivo'),
+                    'retardo':       0.0,
                 }],
                 output='screen',
             )

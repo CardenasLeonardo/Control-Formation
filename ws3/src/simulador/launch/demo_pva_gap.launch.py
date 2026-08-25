@@ -31,7 +31,7 @@ WAYPOINTS = [0.0, 7.0]
 # Cámara cenital centrada sobre la brecha
 CAMERA_X, CAMERA_Y, CAMERA_HEIGHT = 0.0, 2.0, 8.0
 
-# Timing
+# Tiempos
 T_RSP       = 3.0
 T_SPAWN_BOT = T_RSP + 0.5
 T_SPAWN_OBS = T_RSP + 1.0
@@ -60,7 +60,7 @@ def generate_launch_description():
     return LaunchDescription([
 
         DeclareLaunchArgument(
-            'save_dir',
+            'directorio_guardado',
             default_value='figuras/demo_pva_gap',
             description='Directorio donde se guardan gifs/ y frames/ (cámara y gráfica)'
         ),
@@ -153,7 +153,7 @@ def generate_launch_description():
                     'waypoints':   WAYPOINTS,
                     'vmax':        0.5,
                     'wmax':        0.6,
-                    'n_rays_used': 36,
+                    'n_rayos_usados': 36,
                 }],
                 output='screen'
             )
@@ -168,13 +168,13 @@ def generate_launch_description():
                 parameters=[{
                     'vmax':          0.5,
                     'wmax':          0.6,
-                    'record_gif':    True,
-                    'save_dir':      LaunchConfiguration('save_dir'),
+                    'grabar_gif':    True,
+                    'directorio_guardado':      LaunchConfiguration('directorio_guardado'),
                     'gif_name':      'pva_evolution.gif',
-                    'record_fps':    5.0,
-                    'stop_mode':     'goal',
-                    'goal_topic':    '/robot0/final_goal_reached',
-                    'stop_delay':    1.5,
+                    'fps_grabacion':    5.0,
+                    'modo_parada':     'goal',
+                    'topico_meta':    '/robot0/meta_final_alcanzada',
+                    'retardo_parada':    1.5,
                     't_final':       90.0,
                 }],
                 output='screen'
@@ -188,14 +188,14 @@ def generate_launch_description():
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      LaunchConfiguration('save_dir'),
+                    'directorio_guardado':      LaunchConfiguration('directorio_guardado'),
                     'gif_name':      'demo_pva_gap.gif',
                     'fps':           10.0,
-                    'stop_mode':     'goal',
-                    'goal_topic':    '/robot0/final_goal_reached',
-                    'stop_delay':    3.0,
+                    'modo_parada':     'goal',
+                    'topico_meta':    '/robot0/meta_final_alcanzada',
+                    'retardo_parada':    3.0,
                     't_final':       90.0,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -210,15 +210,15 @@ def generate_launch_description():
                 executable='camera_zoom',
                 name='camera_zoom',
                 parameters=[{
-                    'entity_name': 'overhead_camera',
-                    'odom_topic':  '/robot0/odom',
-                    'obstacles':   [OBS_LEFT[1], OBS_LEFT[2], OBS_RIGHT[1], OBS_RIGHT[2]],
-                    'wide_x':      CAMERA_X,
-                    'wide_y':      CAMERA_Y,
-                    'wide_z':      CAMERA_HEIGHT,
+                    'nombre_entidad': 'overhead_camera',
+                    'topico_odom':  '/robot0/odom',
+                    'obstaculos':   [OBS_LEFT[1], OBS_LEFT[2], OBS_RIGHT[1], OBS_RIGHT[2]],
+                    'amplio_x':      CAMERA_X,
+                    'amplio_y':      CAMERA_Y,
+                    'amplio_z':      CAMERA_HEIGHT,
                     'zoom_z':      2.5,
-                    'zoom_radius': 3.5,
-                    'update_rate': 2.0,
+                    'radio_zoom': 3.5,
+                    'tasa_actualizacion': 2.0,
                 }],
                 output='screen'
             )

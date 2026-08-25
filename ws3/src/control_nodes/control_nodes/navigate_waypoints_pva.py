@@ -23,7 +23,7 @@ class NavigateWaypoints(Node):
 
         super().__init__('navigate_waypoints')
 
-        self.robot_id = self.get_namespace().strip('/')
+        self.id_robot = self.get_namespace().strip('/')
 
         # --------------------------------------------------
         # WAYPOINTS — lista de (x, y) a recorrer en ciclo
@@ -32,16 +32,20 @@ class NavigateWaypoints(Node):
         self.declare_parameter('waypoints', [0.0, 0.0, 5.0, 0.0])
         self.declare_parameter('vmax',     1.0)
         self.declare_parameter('wmax',     1.0)
-        self.declare_parameter('n_rays_used', 0)
-        self.declare_parameter('loop',     True)
-        self.declare_parameter('d_safe',      0.85)
-        self.declare_parameter('d_influence', 3.0)
+        self.declare_parameter('n_rayos_usados', 0)
+        self.declare_parameter('en_bucle',     True)
+        self.declare_parameter('d_seguro',      0.85)
+        self.declare_parameter('d_influencia', 3.0)
+        self.declare_parameter('xi',            2.0)
+        self.declare_parameter('rp',            0.25)
 
         vmax        = float(self.get_parameter('vmax').value)
         wmax        = float(self.get_parameter('wmax').value)
-        n_rays_used = int(self.get_parameter('n_rays_used').value) or None
-        d_safe      = float(self.get_parameter('d_safe').value)
-        d_influence = float(self.get_parameter('d_influence').value)
+        n_rayos_usados = int(self.get_parameter('n_rayos_usados').value) or None
+        d_seguro      = float(self.get_parameter('d_seguro').value)
+        d_influencia = float(self.get_parameter('d_influencia').value)
+        xi            = float(self.get_parameter('xi').value)
+        rp            = float(self.get_parameter('rp').value)
 
         raw = list(self.get_parameter('waypoints').value)
 
@@ -54,9 +58,9 @@ class NavigateWaypoints(Node):
             self.waypoints = [(0.0, 0.0)]
 
         self.wp_index = 0
-        self.tolerance = 0.15
+        self.tolerance = 2
 
-        self.goal_x, self.goal_y = self.waypoints[self.wp_index]
+        self.meta_x, self.meta_y = self.waypoints[self.wp_index]
 
         # --------------------------------------------------
         # CONTROLADOR
@@ -69,16 +73,18 @@ class NavigateWaypoints(Node):
         # --------------------------------------------------
 
         self.pva = PVA(
-            d_safe=d_safe,
-            d_influence=d_influence,
-            xi=1.0,
-            rp=0.25,
+            d_seguro=d_seguro,
+            d_influencia=d_influencia,
+            xi=xi,
+            rp=rp,
             v_max=vmax,
             w_max=wmax,
-            n_rays_used=n_rays_used,
+            n_rayos_usados=n_rayos_usados,
         )
 
-        self.deadlock = Deadlock(speed_thr=0.05, distance_tol=self.tolerance)
+        self.deadlock = Deadlock(
+            umbral_velocidad=0.05, tol_distancia=self.tolerance, pva=self.pva
+        )
 
         self.vmax = vmax
         self.wmax = wmax
@@ -125,25 +131,25 @@ class NavigateWaypoints(Node):
 
         self.state_pub = self.create_publisher(
             RobotState,
-            '/robot_states_tx',
+            '/estados_robots_tx',
             10
         )
 
         self.plot_pub = self.create_publisher(
             RobotState,
-            '/robot_states_plot',
+            '/estados_robots_grafica',
             10
         )
 
         self.pva_pub = self.create_publisher(
             PVAConstraints,
-            '/pva_constraints',
+            '/restricciones_pva',
             10
         )
 
         self.goal_reached_pub = self.create_publisher(
             Bool,
-            'final_goal_reached',
+            'meta_final_alcanzada',
             10
         )
 
@@ -154,7 +160,7 @@ class NavigateWaypoints(Node):
         self.timer = self.create_timer(0.05, self.control_loop)
 
         self.get_logger().info(
-            f"{self.robot_id} navegación por waypoints iniciada. "
+            f"{self.id_robot} navegación por waypoints iniciada. "
             f"Total waypoints: {len(self.waypoints)}. "
             f"Primer objetivo: {self.waypoints[self.wp_index]}"
         )
@@ -174,7 +180,7 @@ class NavigateWaypoints(Node):
         self.theta = math.atan2(siny_cosp, cosy_cosp)
 
         state = RobotState()
-        state.robot_id = self.robot_id
+        state.id_robot = self.id_robot
         state.x = self.x
         state.y = self.y
         state.theta = self.theta
@@ -204,10 +210,10 @@ class NavigateWaypoints(Node):
             self.goal_reached_pub.publish(Bool(data=True))
 
         self.wp_index = (self.wp_index + 1) % len(self.waypoints)
-        self.goal_x, self.goal_y = self.waypoints[self.wp_index]
+        self.meta_x, self.meta_y = self.waypoints[self.wp_index]
 
         self.get_logger().info(
-            f"{self.robot_id} waypoint alcanzado. "
+            f"{self.id_robot} waypoint alcanzado. "
             f"Siguiente: {self.waypoints[self.wp_index]}"
         )
 
@@ -218,8 +224,8 @@ class NavigateWaypoints(Node):
     def control_loop(self):
 
         distance_to_goal = math.sqrt(
-            (self.goal_x - self.x) ** 2 +
-            (self.goal_y - self.y) ** 2
+            (self.meta_x - self.x) ** 2 +
+            (self.meta_y - self.y) ** 2
         )
 
         if distance_to_goal < self.tolerance:
@@ -229,33 +235,81 @@ class NavigateWaypoints(Node):
         # CONTROL NOMINAL
         # --------------------------------------------------
 
-        v_goal, w_goal = self.controller.ley_control(
-            self.goal_x,
-            self.goal_y
+        v_meta, w_meta = self.controller.ley_control(
+            self.meta_x,
+            self.meta_y
         )
 
         # Saturar según vmax/wmax configurado
-        v_goal = max(-self.vmax, min(self.vmax, v_goal))
-        w_goal = max(-self.wmax, min(self.wmax, w_goal))
+        v_meta = max(-self.vmax, min(self.vmax, v_meta))
+        w_meta = max(-self.wmax, min(self.wmax, w_meta))
 
         # --------------------------------------------------
         # PVA — evasión instantánea (QP sobre las restricciones)
         # --------------------------------------------------
 
         u_star, self.constraints, self.vertices = self.pva.apply(
-            (v_goal, w_goal), self.ranges
+            (v_meta, w_meta), self.ranges
         )
 
         # --------------------------------------------------
         # DEADLOCK — detección de atasco + bordeo por tangente
         # --------------------------------------------------
 
-        u_final, is_deadlock = self.deadlock.apply(
-            (v_goal, w_goal), u_star, self.constraints, self.vertices,
-            distance=distance_to_goal, alpha=self.controller.alpha,
+        u_final, en_deadlock = self.deadlock.apply(
+            (v_meta, w_meta), u_star, self.constraints, self.vertices,
+            distancia=distance_to_goal, alpha=self.controller.alpha,
         )
         v_safe = max(-self.vmax, min(self.vmax, float(u_final[0])))
         w_safe = max(-self.wmax, min(self.wmax, float(u_final[1])))
+
+        # DEBUG temporal — trazar el estado del deadlock tick a tick,
+        # junto con la posición/orientación REAL del robot (odom), el
+        # comando efectivamente enviado, y la restricción "más
+        # bloqueante" REAL de este tick (recalculada desde cero, no la
+        # rastreada) — para comparar contra selected_constraint y ver si
+        # el tracking se está "clavando" mientras el polígono real
+        # cambia hacia otra restricción distinta.
+        if en_deadlock:
+            real_best = self.deadlock.select_constraint(self.constraints, self.vertices)
+            same_as_tracked = (
+                self.deadlock.selected_constraint is not None and real_best is not None
+                and all(
+                    abs(a - b) < 1e-6
+                    for a, b in zip(self.deadlock.selected_constraint, real_best)
+                )
+            )
+
+            def _close(c1, c2, atol=1e-6):
+                return all(abs(a - b) < atol for a, b in zip(c1, c2))
+
+            active_now = [
+                c for c in self.deadlock.active_constraints(self.constraints, self.vertices)
+                if not self.deadlock.is_box_limit(c)
+            ]
+            real_best_is_active = (
+                real_best is not None
+                and any(_close(real_best, c) for c in active_now)
+            )
+            tracked_still_present = (
+                self.deadlock.selected_constraint is not None
+                and any(_close(self.deadlock.selected_constraint, c) for c in self.constraints)
+            )
+
+            self.get_logger().info(
+                f"[DEADLOCK-DEBUG] en_deadlock={en_deadlock} "
+                f"dir={self.deadlock.selected_direction} "
+                f"tracked={self.deadlock.selected_constraint} "
+                f"real_best={real_best} same={same_as_tracked} "
+                f"real_best_active={real_best_is_active} "
+                f"tracked_present={tracked_still_present} "
+                f"n_active={len(active_now)} "
+                f"vertex={self.deadlock.selected_vertex} "
+                f"n_constraints={len(self.constraints)} "
+                f"n_vertices={len(self.vertices)} "
+                f"pos=({self.x:.4f},{self.y:.4f}) theta={math.degrees(self.theta):.2f} "
+                f"cmd=(v={v_safe:.4f},w={w_safe:.4f})"
+            )
 
         # --------------------------------------------------
         # PUBLICAR PVA
@@ -263,32 +317,48 @@ class NavigateWaypoints(Node):
 
         pva_msg = PVAConstraints()
 
-        pva_msg.robot_id = self.robot_id
+        pva_msg.id_robot = self.id_robot
 
         pva_msg.a = [float(c[0]) for c in self.constraints]
         pva_msg.b = [float(c[1]) for c in self.constraints]
         pva_msg.c = [float(c[2]) for c in self.constraints]
 
-        pva_msg.v_goal = float(v_goal)
-        pva_msg.w_goal = float(w_goal)
+        pva_msg.v_meta = float(v_meta)
+        pva_msg.w_meta = float(w_meta)
 
-        pva_msg.v_star = float(v_safe)
-        pva_msg.w_star = float(w_safe)
+        pva_msg.v_estrella = float(v_safe)
+        pva_msg.w_estrella = float(w_safe)
 
-        pva_msg.is_deadlock = bool(is_deadlock)
-        pva_msg.search_dir  = int(self.deadlock.selected_direction)
+        pva_msg.en_deadlock = bool(en_deadlock)
+        pva_msg.dir_busqueda  = int(self.deadlock.selected_direction)
 
         edge_sel   = self.deadlock.selected_vertex
         edge_other = self.deadlock.other_vertex
-        pva_msg.has_edge = edge_sel is not None and edge_other is not None
-        if pva_msg.has_edge:
-            pva_msg.edge_v_sel   = float(edge_sel[0])
-            pva_msg.edge_w_sel   = float(edge_sel[1])
-            pva_msg.edge_v_other = float(edge_other[0])
-            pva_msg.edge_w_other = float(edge_other[1])
+        # Solo se grafica el vértice seleccionado — desde T(1) (select_vertex
+        # por intersección) no hay "otro extremo de arista" real; se repite
+        # el mismo punto en ese campo del mensaje.
+        pva_msg.tiene_arista = edge_sel is not None
+        if pva_msg.tiene_arista:
+            pva_msg.arista_v_sel  = float(edge_sel[0])
+            pva_msg.arista_w_sel  = float(edge_sel[1])
+            otro = edge_other if edge_other is not None else edge_sel
+            pva_msg.arista_v_otro = float(otro[0])
+            pva_msg.arista_w_otro = float(otro[1])
 
         pva_msg.v_z          = float(self.deadlock.v_z)
-        pva_msg.v_z_previous = float(self.deadlock.v_z_previous)
+        pva_msg.v_z_anterior = float(self.deadlock.v_z_anterior)
+
+        tracked = self.deadlock.selected_constraint
+        if tracked is not None:
+            pva_msg.restriccion_a = float(tracked[0])
+            pva_msg.restriccion_b = float(tracked[1])
+            pva_msg.restriccion_c = float(tracked[2])
+
+        rayos_distancia, rayos_angulo = self.pva.sampled_rays(self.ranges)
+        pva_msg.rayos_distancia = [float(d) for d in rayos_distancia]
+        pva_msg.rayos_angulo    = [float(a) for a in rayos_angulo]
+        pva_msg.d_seguro        = float(self.pva.d_seguro)
+        pva_msg.d_influencia    = float(self.pva.d_influencia)
 
         self.pva_pub.publish(pva_msg)
 

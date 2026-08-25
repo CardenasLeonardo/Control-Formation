@@ -19,40 +19,40 @@ class SnapshotCameraNode(Node):
     def __init__(self):
         super().__init__('snapshot_camera')
 
-        self.declare_parameter('image_topic', '/overhead_camera/image_raw')
-        self.declare_parameter('save_dir',    'figuras')
-        self.declare_parameter('file_name',   'snapshot.png')
-        self.declare_parameter('delay',       2.0)   # s de espera antes de capturar
+        self.declare_parameter('topico_imagen', '/overhead_camera/image_raw')
+        self.declare_parameter('directorio_guardado',    'figuras')
+        self.declare_parameter('nombre_archivo',   'snapshot.png')
+        self.declare_parameter('retardo',       2.0)   # s de espera antes de capturar
 
-        self.image_topic = str(self.get_parameter('image_topic').value)
-        self.save_dir    = str(self.get_parameter('save_dir').value)
-        self.file_name   = str(self.get_parameter('file_name').value)
-        self.delay       = float(self.get_parameter('delay').value)
+        self.topico_imagen = str(self.get_parameter('topico_imagen').value)
+        self.directorio_guardado    = str(self.get_parameter('directorio_guardado').value)
+        self.nombre_archivo   = str(self.get_parameter('nombre_archivo').value)
+        self.retardo       = float(self.get_parameter('retardo').value)
 
-        os.makedirs(self.save_dir, exist_ok=True)
+        os.makedirs(self.directorio_guardado, exist_ok=True)
 
         self.bridge   = CvBridge()
         self._elapsed = 0.0
         self._saved   = False
 
-        self.create_subscription(Image, self.image_topic, self._image_cb, 10)
+        self.create_subscription(Image, self.topico_imagen, self._image_cb, 10)
         self.create_timer(0.1, self._tick)
 
         self.get_logger().info(
-            f"Snapshot Camera — suscrito a {self.image_topic}, "
-            f"capturará tras {self.delay}s en {self.save_dir}/{self.file_name}"
+            f"Snapshot Camera — suscrito a {self.topico_imagen}, "
+            f"capturará tras {self.retardo}s en {self.directorio_guardado}/{self.nombre_archivo}"
         )
 
     def _tick(self):
         self._elapsed += 0.1
 
     def _image_cb(self, msg):
-        if self._saved or self._elapsed < self.delay:
+        if self._saved or self._elapsed < self.retardo:
             return
         self._saved = True
 
         frame_bgr = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
-        path = os.path.join(self.save_dir, self.file_name)
+        path = os.path.join(self.directorio_guardado, self.nombre_archivo)
         cv2.imwrite(path, frame_bgr)
         self.get_logger().info(f"Snapshot guardado: {path}")
 

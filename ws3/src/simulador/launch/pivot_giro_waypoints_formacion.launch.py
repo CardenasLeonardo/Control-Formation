@@ -18,9 +18,9 @@ from ament_index_python.packages import get_package_share_directory
 # waypoints girando y avanzando A LA PAR, ver pivot_giro.py
 # PivotGiroWaypointsV2 / pivot_giro_waypoints_v2_node.py), se despliegan
 # N_ROBOTS robots reales en Gazebo que siguen esas referencias vía
-# consenso_node (consensus_type='formacion'), igual patrón que
+# consenso_node (tipo_consenso='formacion'), igual patrón que
 # vs_formacion_noble.launch.py pero con pivot_giro_waypoints_v2 como
-# generador de /virtual_structure en vez de vs_node (spline).
+# generador de /estructura_virtual en vez de vs_node (spline).
 # ------------------------------------------------------------------
 
 N_ROBOTS = 5
@@ -50,7 +50,7 @@ ROBOT_OFFSET = 2.5
 ROBOT_X = round(VS_X - math.cos(THETA_0) * ROBOT_OFFSET, 6) + 0.0
 ROBOT_Y = round(VS_Y - math.sin(THETA_0) * ROBOT_OFFSET, 6) + 0.0
 
-# Timing
+# Tiempos
 T_START      = 3.0
 T_ROBOT_STEP = 1.5
 T_AIRE       = T_START + N_ROBOTS * T_ROBOT_STEP + 1.0
@@ -78,7 +78,7 @@ CAMERA_Y      = (max(_ALL_Y) + min(_ALL_Y)) / 2.0
 CAMERA_HEIGHT = 9.0
 
 
-def _v_positions(n, cx, cy, theta, angle_v, d):
+def _v_positions(n, cx, cy, theta, angulo_v, d):
     n_followers = n - 1
     n_left  = n_followers // 2
     n_right = n_followers - n_left
@@ -89,16 +89,16 @@ def _v_positions(n, cx, cy, theta, angle_v, d):
 
     pos = {0: (cx, cy)}
     for k in range(1, n_left + 1):
-        ox, oy = rot(theta + angle_v, -k*d, 0.0)
+        ox, oy = rot(theta + angulo_v, -k*d, 0.0)
         pos[k] = (round(cx + ox, 4), round(cy + oy, 4))
     for k in range(1, n_right + 1):
-        ox, oy = rot(theta - angle_v, -k*d, 0.0)
+        ox, oy = rot(theta - angulo_v, -k*d, 0.0)
         pos[n_left + k] = (round(cx + ox, 4), round(cy + oy, 4))
     return pos
 
 
-def _v_positions_flat(n, cx, cy, theta, angle_v, d):
-    pos = _v_positions(n, cx, cy, theta, angle_v, d)
+def _v_positions_flat(n, cx, cy, theta, angulo_v, d):
+    pos = _v_positions(n, cx, cy, theta, angulo_v, d)
     flat = []
     for i in range(n):
         flat.extend(pos[i])
@@ -110,7 +110,7 @@ INITIAL_POSITIONS = _v_positions_flat(N_ROBOTS, VS_X, VS_Y, THETA_0, ANGLE_V, D)
 
 def launch_setup(context, *args, **kwargs):
 
-    save_dir = LaunchConfiguration('save_dir').perform(context)
+    directorio_guardado = LaunchConfiguration('directorio_guardado').perform(context)
 
     articubot_pkg = get_package_share_directory('articubot_one')
     rsp_launch    = os.path.join(articubot_pkg, 'launch', 'rsp.launch.py')
@@ -143,14 +143,14 @@ def launch_setup(context, *args, **kwargs):
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      save_dir,
+                    'directorio_guardado':      directorio_guardado,
                     'gif_name':      'pivot_giro_waypoints_v2_formacion.gif',
                     'fps':           GIF_FPS,
-                    'stop_mode':     'goal',
-                    'goal_topic':    '/final_goal_reached',
-                    'stop_delay':    STOP_DELAY,
+                    'modo_parada':     'goal',
+                    'topico_meta':    '/meta_final_alcanzada',
+                    'retardo_parada':    STOP_DELAY,
                     't_final':       300.0,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -189,7 +189,7 @@ def launch_setup(context, *args, **kwargs):
             package='simulador',
             executable='aire',
             name='aire',
-            parameters=[{'neighbor_radius': 15.0}],
+            parameters=[{'radio_vecinos': 15.0}],
             output='screen'
         )
     ]))
@@ -201,15 +201,15 @@ def launch_setup(context, *args, **kwargs):
             executable='states_plotter_v2',
             name='states_plotter_v2',
             parameters=[{
-                'save_dir':                   save_dir,
+                'directorio_guardado':                   directorio_guardado,
                 't_final':                    T_FINAL,
-                'n_robots_expected':          N_ROBOTS,
-                'error_vs_virtual_structure': True,
-                'formation_angle_v':          ANGLE_V,
-                'formation_d':                D,
-                'stop_mode':    'goal',
-                'goal_topic':   '/final_goal_reached',
-                'stop_delay':   1.0,
+                'n_robots_esperados':          N_ROBOTS,
+                'error_vs_estructura_virtual': True,
+                'angulo_v_formacion':          ANGLE_V,
+                'd_formacion':                D,
+                'modo_parada':    'goal',
+                'topico_meta':   '/meta_final_alcanzada',
+                'retardo_parada':   1.0,
             }],
             output='screen'
         )
@@ -225,17 +225,17 @@ def launch_setup(context, *args, **kwargs):
                 name='consenso',
                 namespace=ns,
                 parameters=[{
-                    'consensus_type': 'formacion',
+                    'tipo_consenso': 'formacion',
                     'n_robots':       N_ROBOTS,
-                    'angle_v':        ANGLE_V,
+                    'angulo_v':        ANGLE_V,
                     'd':              D,
                     'beta':           2.0,
                     'k1':             1.0,
                     'k2':             1.5,
                     'vmax':           0.5,
                     'wmax':           0.6,
-                    'd_safe':         0.35,
-                    'd_influence':    0.60,
+                    'd_seguro':         0.35,
+                    'd_influencia':    0.60,
                 }],
                 output='screen'
             )
@@ -255,7 +255,7 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/pivot_giro_waypoints_formacion',
             description='Directorio donde se guardan gifs/ y frames/'),
 
@@ -273,12 +273,12 @@ def generate_launch_description():
                 name='pivot_giro_waypoints_v2_node',
                 parameters=[{
                     'n_robots':           N_ROBOTS,
-                    'initial_positions':  INITIAL_POSITIONS,
+                    'posiciones_iniciales':  INITIAL_POSITIONS,
                     'waypoints':          WAYPOINTS,
                     'omega':              OMEGA,
                     'v_max':              V_MAX,
                     'theta_0':            THETA_0,
-                    'start_delay':        START_DELAY,
+                    'retardo_inicio':        START_DELAY,
                 }],
                 output='screen',
             )

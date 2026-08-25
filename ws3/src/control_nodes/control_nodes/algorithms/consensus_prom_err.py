@@ -10,21 +10,21 @@ class ConsensusPromErr:
     respecto a la orientación del robot.
     """
 
-    def step(self, state, neighbors_dict):
-        if not neighbors_dict:
+    def step(self, estado, vecinos_dict):
+        if not vecinos_dict:
             return None
-        neighbors = [(x, y) for x, y, _ in neighbors_dict.values()]
-        return self.compute(state, neighbors)
+        vecinos = [(x, y) for x, y, _ in vecinos_dict.values()]
+        return self.compute(estado, vecinos)
 
-    def compute(self, state, neighbors):
+    def compute(self, estado, vecinos):
 
-        if len(neighbors) == 0:
+        if len(vecinos) == 0:
             return 0.0, 0.0
 
-        x, y, theta = state
+        x, y, theta = estado
 
-        ex = sum(nx - x for nx, _ in neighbors) / len(neighbors)
-        ey = sum(ny - y for _, ny in neighbors) / len(neighbors)
+        ex = sum(nx - x for nx, _ in vecinos) / len(vecinos)
+        ey = sum(ny - y for _, ny in vecinos) / len(vecinos)
 
         a = sqrt(ex**2 + ey**2)
 

@@ -32,9 +32,9 @@ GIF_FPS       = 10.0
 def launch_setup(context, *args, **kwargs):
     # Leer parámetros del launch #
     n        = int(LaunchConfiguration('n_robots').perform(context))           # número de robots activos
-    R        = float(LaunchConfiguration('neighbor_radius').perform(context))  # radio de percepción AIRE (m)
+    R        = float(LaunchConfiguration('radio_vecinos').perform(context))  # radio de percepción AIRE (m)
     t_final  = float(LaunchConfiguration('t_final').perform(context))          # duración de la simulación (s)
-    save_dir = LaunchConfiguration('save_dir').perform(context)                # carpeta de destino de figuras
+    directorio_guardado = LaunchConfiguration('directorio_guardado').perform(context)                # carpeta de destino de figuras
     poses    = POSES_8[:n]                                                     # recortar poses a los n robots usados
 
     # Rutas de paquetes y archivos de launch #
@@ -86,7 +86,7 @@ def launch_setup(context, *args, **kwargs):
     for i, (x0, y0, yaw) in enumerate(poses):
 
         ns    = f'robot{i}'                  # namespace del robot (robot0, robot1, ...)
-        delay = 3.0 + i * 1.5               # robot0 a 3 s, robot1 a 4.5 s, ..., robot7 a 13.5 s
+        retardo = 3.0 + i * 1.5               # robot0 a 3 s, robot1 a 4.5 s, ..., robot7 a 13.5 s
 
         rsp_node = IncludeLaunchDescription(                    # publica robot_description en /{ns}/robot_description
             PythonLaunchDescriptionSource(rsp_launch),
@@ -116,7 +116,7 @@ def launch_setup(context, *args, **kwargs):
             name='consenso',
             namespace=ns,
             parameters=[{
-                'consensus_type': 'prom_err',                   # tipo: consenso por promedio de errores
+                'tipo_consenso': 'prom_err',                   # tipo: consenso por promedio de errores
                 'k1':             0.8,                          # ganancia lineal
                 'k2':             1.0,                          # ganancia angular
                 'vmax':           1.0,                          # velocidad lineal máx (m/s)
@@ -125,9 +125,9 @@ def launch_setup(context, *args, **kwargs):
             output='screen'
         )
 
-        actions.append(TimerAction(period=delay,       actions=[rsp_node]))      # publica URDF
-        actions.append(TimerAction(period=delay + 0.5, actions=[spawn_node]))    # spawn en Gazebo
-        actions.append(TimerAction(period=delay + 1.5, actions=[control_node]))  # arranca control
+        actions.append(TimerAction(period=retardo,       actions=[rsp_node]))      # publica URDF
+        actions.append(TimerAction(period=retardo + 0.5, actions=[spawn_node]))    # spawn en Gazebo
+        actions.append(TimerAction(period=retardo + 1.5, actions=[control_node]))  # arranca control
 
     # Nodos globales: AIRE + plotters (esperan a que todos los robots estén listos) #
     late_delay = 3.0 + n * 1.5 + 2.0                            # margen de 2 s tras el último robot
@@ -138,7 +138,7 @@ def launch_setup(context, *args, **kwargs):
                 package='simulador',
                 executable='aire',
                 name='aire',
-                parameters=[{'neighbor_radius': R}],             # publica vecindades dentro del radio R
+                parameters=[{'radio_vecinos': R}],             # publica vecindades dentro del radio R
                 output='screen'
             )
         ])
@@ -151,13 +151,13 @@ def launch_setup(context, *args, **kwargs):
                 executable='states_plotter_v2',
                 name='states_plotter_v2',
                 parameters=[{
-                    'save_dir':          save_dir,   # carpeta de destino de las figuras
+                    'directorio_guardado':          directorio_guardado,   # carpeta de destino de las figuras
                     't_final':           t_final,    # cierra y guarda al llegar a t_final
-                    'n_robots_expected': n,          # espera a tener datos de n robots
+                    'n_robots_esperados': n,          # espera a tener datos de n robots
                     # Sin líder ni formación: el "ideal" de cada robot es el
                     # centroide instantáneo del grupo, sin offset — todos
                     # deben converger al mismo punto.
-                    'error_reference':   'centroid',
+                    'referencia_error':   'centroid',
                 }],
                 output='screen'
             )
@@ -171,7 +171,7 @@ def launch_setup(context, *args, **kwargs):
                 executable='pva_plotter',
                 name='pva_plotter',
                 parameters=[{
-                    'save_dir': save_dir,          # carpeta de destino
+                    'directorio_guardado': directorio_guardado,          # carpeta de destino
                     't_final':  t_final,                          # cierra al llegar a t_final
                 }],
                 output='screen'
@@ -186,11 +186,11 @@ def launch_setup(context, *args, **kwargs):
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      save_dir,
+                    'directorio_guardado':      directorio_guardado,
                     'gif_name':      'consenso_prom.gif',
                     'fps':           GIF_FPS,
                     't_final':       t_final,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -208,7 +208,7 @@ def generate_launch_description():
             description='Número de robots (máx 8)'
         ),
         DeclareLaunchArgument(
-            'neighbor_radius',
+            'radio_vecinos',
             default_value='5.0',
             description='Radio de percepción AIRE (metros)'
         ),
@@ -218,7 +218,7 @@ def generate_launch_description():
             description='Duración de la simulación en segundos'
         ),
         DeclareLaunchArgument(
-            'save_dir',
+            'directorio_guardado',
             default_value='figuras/consenso_prom',
             description='Directorio donde guardar figuras (relativo al cwd)'
         ),

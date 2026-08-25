@@ -58,7 +58,7 @@ CAMERA_Y      = VS_Y
 CAMERA_HEIGHT = 9.0
 
 
-def _v_positions_flat(n, cx, cy, theta, angle_v, d):
+def _v_positions_flat(n, cx, cy, theta, angulo_v, d):
     n_followers = n - 1
     n_left  = n_followers // 2
     n_right = n_followers - n_left
@@ -69,10 +69,10 @@ def _v_positions_flat(n, cx, cy, theta, angle_v, d):
 
     pos = {0: (cx, cy)}
     for k in range(1, n_left + 1):
-        ox, oy = rot(theta + angle_v, -k*d, 0.0)
+        ox, oy = rot(theta + angulo_v, -k*d, 0.0)
         pos[k] = (round(cx + ox, 4), round(cy + oy, 4))
     for k in range(1, n_right + 1):
-        ox, oy = rot(theta - angle_v, -k*d, 0.0)
+        ox, oy = rot(theta - angulo_v, -k*d, 0.0)
         pos[n_left + k] = (round(cx + ox, 4), round(cy + oy, 4))
 
     flat = []
@@ -86,7 +86,7 @@ INITIAL_POSITIONS = _v_positions_flat(N_ROBOTS, VS_X, VS_Y, THETA_0, ANGLE_V, D)
 
 def launch_setup(context, *args, **kwargs):
 
-    save_dir   = LaunchConfiguration('save_dir').perform(context)
+    directorio_guardado   = LaunchConfiguration('directorio_guardado').perform(context)
     camera_sdf = os.path.join(
         get_package_share_directory('simulador'), 'models', 'overhead_camera.sdf'
     )
@@ -114,14 +114,14 @@ def launch_setup(context, *args, **kwargs):
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      save_dir,
+                    'directorio_guardado':      directorio_guardado,
                     'gif_name':      'pivot_giro.gif',
                     'fps':           GIF_FPS,
-                    'stop_mode':     'goal',
-                    'goal_topic':    '/final_goal_reached',
-                    'stop_delay':    STOP_DELAY,
+                    'modo_parada':     'goal',
+                    'topico_meta':    '/meta_final_alcanzada',
+                    'retardo_parada':    STOP_DELAY,
                     't_final':       300.0,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -133,13 +133,13 @@ def launch_setup(context, *args, **kwargs):
             executable='states_plotter_v2',
             name='states_plotter_v2',
             parameters=[{
-                'save_dir':           save_dir,
+                'directorio_guardado':           directorio_guardado,
                 't_final':            T_FINAL,
-                'n_robots_expected':  0,
-                'trajectory_only':    True,
-                'stop_mode':    'goal',
-                'goal_topic':   '/final_goal_reached',
-                'stop_delay':   1.0,
+                'n_robots_esperados':  0,
+                'solo_trayectoria':    True,
+                'modo_parada':    'goal',
+                'topico_meta':   '/meta_final_alcanzada',
+                'retardo_parada':   1.0,
             }],
             output='screen'
         )
@@ -159,7 +159,7 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/pivot_giro',
             description='Directorio donde se guardan gifs/ y frames/'),
 
@@ -175,12 +175,12 @@ def generate_launch_description():
                 name='pivot_giro_node',
                 parameters=[{
                     'n_robots':           N_ROBOTS,
-                    'initial_positions':  INITIAL_POSITIONS,
+                    'posiciones_iniciales':  INITIAL_POSITIONS,
                     'omega':              OMEGA,
                     'v_max':              V_MAX,
-                    'distance':           DISTANCE,
+                    'distancia':           DISTANCE,
                     'theta_0':            THETA_0,
-                    'start_delay':        3.0,
+                    'retardo_inicio':        3.0,
                 }],
                 output='screen',
             )

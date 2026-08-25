@@ -20,8 +20,14 @@ setup(
         (os.path.join('share', package_name, 'launch', 'presentacion'),
             glob('launch/presentacion/*.launch.py')),
 
+        (os.path.join('share', package_name, 'launch', 'obstacles'),
+            glob('launch/obstacles/*.py')),
+
         (os.path.join('share', package_name, 'models'),
             glob('models/*.sdf')),
+
+        (os.path.join('share', package_name, 'models', 'obstacles'),
+            glob('models/obstacles/*.sdf')),
 
         (os.path.join('share', package_name, 'worlds'),
             glob('worlds/*.world')),

@@ -14,8 +14,8 @@ from launch_ros.actions import Node
 def generate_launch_description():
 
 
-    # Include the robot_state_publisher launch file, provided by our own package. Force sim time to be enabled
-    # !!! MAKE SURE YOU SET THE PACKAGE NAME CORRECTLY !!!
+    # Incluir el launch file de robot_state_publisher, provisto por nuestro propio paquete. Forzar sim time habilitado
+    # !!! ASEGURATE DE CONFIGURAR CORRECTAMENTE EL NOMBRE DEL PAQUETE !!!
 
     package_name='articubot_one' #<--- CHANGE ME
     
@@ -25,13 +25,13 @@ def generate_launch_description():
                 )]), launch_arguments={'use_sim_time': 'true'}.items()
     )
 
-    # Include the Gazebo launch file, provided by the gazebo_ros package
+    # Incluir el launch file de Gazebo, provisto por el paquete gazebo_ros
     gazebo = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([os.path.join(
                     get_package_share_directory('gazebo_ros'), 'launch', 'gazebo.launch.py')]),
              )
 
-    # Run the spawner node from the gazebo_ros package. The entity name doesn't really matter if you only have a single robot.
+    # Ejecutar el nodo spawner del paquete gazebo_ros. El nombre de la entidad no importa realmente si solo hay un robot.
     spawn_entity = Node(package='gazebo_ros', executable='spawn_entity.py',
                         arguments=['-topic', 'robot_description',
                                    '-entity', 'my_bot'],
@@ -39,7 +39,7 @@ def generate_launch_description():
 
 
 
-    # Launch them all!
+    # ¡Lanzar todo!
     return LaunchDescription([
         rsp,
         gazebo,

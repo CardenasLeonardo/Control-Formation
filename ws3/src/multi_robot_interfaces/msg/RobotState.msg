@@ -1,4 +1,4 @@
-string robot_id
+string id_robot
 float64 x
 float64 y
 float64 theta

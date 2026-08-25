@@ -35,7 +35,7 @@ def _make_sdf(name, color, radius=0.18, transparency=0.65):
 # Geometría de la formación en V
 # ------------------------------------------------------------------
 
-def _compute_offsets(n_robots, theta_v, angle_v, d):
+def _compute_offsets(n_robots, theta_v, angulo_v, d):
     n_followers = n_robots - 1
     n_left  = n_followers // 2
     n_right = n_followers - n_left
@@ -46,9 +46,9 @@ def _compute_offsets(n_robots, theta_v, angle_v, d):
 
     offs = {0: (0.0, 0.0)}
     for k in range(1, n_left + 1):
-        offs[k] = rot(theta_v + angle_v, -k*d, 0.0)
+        offs[k] = rot(theta_v + angulo_v, -k*d, 0.0)
     for k in range(1, n_right + 1):
-        offs[n_left + k] = rot(theta_v - angle_v, -k*d, 0.0)
+        offs[n_left + k] = rot(theta_v - angulo_v, -k*d, 0.0)
     return offs
 
 
@@ -67,7 +67,7 @@ class SphereDemo(Node):
 
         # --- Parámetros de la formación ---
         self.declare_parameter('n_robots',    5)
-        self.declare_parameter('angle_v',     0.7854)
+        self.declare_parameter('angulo_v',     0.7854)
         self.declare_parameter('d',           1.0)
 
         # --- Parámetros de la trayectoria ---
@@ -77,18 +77,18 @@ class SphereDemo(Node):
                                                -4.0, 5.0, -4.0, 0.0,
                                                -1.0, -3.0, 3.0, 0.0])
         self.declare_parameter('v_max',       0.25)
-        self.declare_parameter('arrive_dist', 0.30)
+        self.declare_parameter('distancia_llegada', 0.30)
 
         # Tiempo de espera (s) después del spawn antes de empezar a moverse.
         # Debe ser suficiente para que todos los robots spaween.
-        self.declare_parameter('start_delay', 12.0)
+        self.declare_parameter('retardo_inicio', 12.0)
 
         self.n           = self.get_parameter('n_robots').value
-        self.av          = self.get_parameter('angle_v').value
+        self.av          = self.get_parameter('angulo_v').value
         self.d           = self.get_parameter('d').value
         self.v_max       = self.get_parameter('v_max').value
-        self.arrive      = self.get_parameter('arrive_dist').value
-        self.start_delay = self.get_parameter('start_delay').value
+        self.arrive      = self.get_parameter('distancia_llegada').value
+        self.retardo_inicio = self.get_parameter('retardo_inicio').value
 
         wp_flat    = list(self.get_parameter('waypoints').value)
         self._wps  = [(wp_flat[i], wp_flat[i+1]) for i in range(0, len(wp_flat), 2)]
@@ -114,7 +114,7 @@ class SphereDemo(Node):
         self.create_timer(self.DT, self.tick)
         self.get_logger().info(
             f'sphere_demo | n={self.n}  v_max={self.v_max}  '
-            f'start_delay={self.start_delay}s  wps={len(self._wps)}'
+            f'retardo_inicio={self.retardo_inicio}s  wps={len(self._wps)}'
         )
 
     # --- Spawn de todas las esferas ---
@@ -134,7 +134,7 @@ class SphereDemo(Node):
             req.reference_frame            = 'world'
             self.spawn_cli.call_async(req)
         self.get_logger().info(
-            f'Esferas spawneadas. Esperando {self.start_delay}s antes de moverse...'
+            f'Esferas spawneadas. Esperando {self.retardo_inicio}s antes de moverse...'
         )
 
     # --- Avance hacia el waypoint actual ---
@@ -167,8 +167,8 @@ class SphereDemo(Node):
                 self._spawned = True
             return
 
-        # 2. Esperar start_delay antes de moverse
-        if self._ticks_waited * self.DT < self.start_delay:
+        # 2. Esperar retardo_inicio antes de moverse
+        if self._ticks_waited * self.DT < self.retardo_inicio:
             self._ticks_waited += 1
             return
 

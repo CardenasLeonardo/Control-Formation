@@ -36,7 +36,7 @@ ROBOT_Y   = SPHERE_Y - math.sin(THETA_0) * ROBOT_OFFSET   # = -2.5
 WAYPOINTS = [3.0, 4.0,   0.0, 7.0,   -4.0, 5.0,
              -4.0, 0.0,  -1.0, -3.0,   3.0,  0.0]
 
-# Timing
+# Tiempos
 T_START       = 3.0    # arranque de los primeros spawns
 T_ROBOT_STEP  = 1.5    # gap entre robots
 T_AIRE        = T_START + N_ROBOTS * T_ROBOT_STEP + 1.0   # 11.5 s
@@ -55,7 +55,7 @@ STOP_DELAY    = 2.0    # s de margen tras alcanzar la última meta
 # Cálculo de posiciones iniciales en V
 # ------------------------------------------------------------------
 
-def _v_positions(n, cx, cy, theta, angle_v, d):
+def _v_positions(n, cx, cy, theta, angulo_v, d):
     """Posiciones de los n robots en formación V centrada en (cx, cy)."""
     n_followers = n - 1
     n_left  = n_followers // 2
@@ -67,10 +67,10 @@ def _v_positions(n, cx, cy, theta, angle_v, d):
 
     pos = {0: (cx, cy)}
     for k in range(1, n_left + 1):
-        ox, oy = rot(theta + angle_v, -k*d, 0.0)
+        ox, oy = rot(theta + angulo_v, -k*d, 0.0)
         pos[k] = (round(cx + ox, 4), round(cy + oy, 4))
     for k in range(1, n_right + 1):
-        ox, oy = rot(theta - angle_v, -k*d, 0.0)
+        ox, oy = rot(theta - angulo_v, -k*d, 0.0)
         pos[n_left + k] = (round(cx + ox, 4), round(cy + oy, 4))
     return pos
 
@@ -81,7 +81,7 @@ def _v_positions(n, cx, cy, theta, angle_v, d):
 
 def launch_setup(context, *args, **kwargs):
 
-    save_dir = LaunchConfiguration('save_dir').perform(context)
+    directorio_guardado = LaunchConfiguration('directorio_guardado').perform(context)
 
     articubot_pkg = get_package_share_directory('articubot_one')
     rsp_launch    = os.path.join(articubot_pkg, 'launch', 'rsp.launch.py')
@@ -114,14 +114,14 @@ def launch_setup(context, *args, **kwargs):
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':    save_dir,
+                    'directorio_guardado':    directorio_guardado,
                     'gif_name':    'esferas.gif',
                     'fps':         GIF_FPS,
-                    'stop_mode':   'goal',
-                    'goal_topic':  '/robot0/final_goal_reached',
-                    'stop_delay':  STOP_DELAY,
+                    'modo_parada':   'goal',
+                    'topico_meta':  '/robot0/meta_final_alcanzada',
+                    'retardo_parada':  STOP_DELAY,
                     't_final':     300.0,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
@@ -160,7 +160,7 @@ def launch_setup(context, *args, **kwargs):
             package='simulador',
             executable='aire',
             name='aire',
-            parameters=[{'neighbor_radius': 15.0}],
+            parameters=[{'radio_vecinos': 15.0}],
             output='screen'
         )
     ]))
@@ -190,10 +190,10 @@ def launch_setup(context, *args, **kwargs):
                 name='consenso',
                 namespace=ns,
                 parameters=[{
-                    'consensus_type': 'formacion',
-                    'leader_id':      'robot0',
+                    'tipo_consenso': 'formacion',
+                    'id_lider':      'robot0',
                     'n_robots':       N_ROBOTS,
-                    'angle_v':        ANGLE_V,
+                    'angulo_v':        ANGLE_V,
                     'd':              D,
                     'beta':           2.0,
                     'k1':             1.0,
@@ -223,7 +223,7 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/esferas',
             description='Directorio donde se guardan gifs/ y frames/'),
 
@@ -242,14 +242,14 @@ def generate_launch_description():
                 name='sphere_demo',
                 parameters=[{
                     'n_robots':    N_ROBOTS,
-                    'angle_v':     ANGLE_V,
+                    'angulo_v':     ANGLE_V,
                     'd':           D,
                     'spawn_x':     SPHERE_X,
                     'spawn_y':     SPHERE_Y,
                     'waypoints':   WAYPOINTS,
                     'v_max':       0.25,
-                    'arrive_dist': 0.30,
-                    'start_delay': START_DELAY,   # espera a que todo spawee
+                    'distancia_llegada': 0.30,
+                    'retardo_inicio': START_DELAY,   # espera a que todo spawee
                 }],
                 output='screen',
             )

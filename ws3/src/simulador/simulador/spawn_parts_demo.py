@@ -72,13 +72,13 @@ class SpawnPartsDemoNode(Node):
         super().__init__('spawn_parts_demo')
 
         # Fila de piezas, separadas 0.5 m entre sí, frente al robot.
-        self.declare_parameter('start_x', 0.7)
-        self.declare_parameter('start_y', -0.8)
-        self.declare_parameter('spacing', 0.5)
+        self.declare_parameter('inicio_x', 0.7)
+        self.declare_parameter('inicio_y', -0.8)
+        self.declare_parameter('espaciado', 0.5)
 
-        self.start_x = self.get_parameter('start_x').value
-        self.start_y = self.get_parameter('start_y').value
-        self.spacing = self.get_parameter('spacing').value
+        self.inicio_x = self.get_parameter('inicio_x').value
+        self.inicio_y = self.get_parameter('inicio_y').value
+        self.espaciado = self.get_parameter('espaciado').value
 
         self.spawn_cli = self.create_client(SpawnEntity, '/spawn_entity')
         self._parts = self._build_parts()
@@ -101,13 +101,13 @@ class SpawnPartsDemoNode(Node):
         ]
 
         # Offset acumulado: borde a borde (radio actual + gap + radio
-        # siguiente), no un spacing uniforme centro a centro.
+        # siguiente), no un espaciado uniforme centro a centro.
         parts = []
         y_offset = 0.0
         prev_half_width = 0.0
         for i, (name, xml, z, half_width) in enumerate(specs):
             if i > 0:
-                y_offset += prev_half_width + self.spacing + half_width
+                y_offset += prev_half_width + self.espaciado + half_width
             parts.append((name, xml, z, y_offset))
             prev_half_width = half_width
         return parts
@@ -119,8 +119,8 @@ class SpawnPartsDemoNode(Node):
             return
 
         name, xml, z, y_offset = self._parts[self._idx]
-        x = self.start_x
-        y = self.start_y + y_offset
+        x = self.inicio_x
+        y = self.inicio_y + y_offset
 
         req = SpawnEntity.Request()
         req.name                       = name

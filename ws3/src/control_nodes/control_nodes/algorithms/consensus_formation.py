@@ -5,7 +5,7 @@ import math
 # Geometría de la formación en V
 # ------------------------------------------------------------------
 
-def _compute_offsets(n_robots, theta_v, angle_v, d):
+def _compute_offsets(n_robots, theta_v, angulo_v, d):
     # Devuelve {robot_index: (rx, ry)} para todos los robots.
     # Índice 0 queda en el centroide virtual (offset nulo).
     n_followers = n_robots - 1
@@ -19,8 +19,8 @@ def _compute_offsets(n_robots, theta_v, angle_v, d):
     def _apply(R, vx, vy):
         return (R[0][0]*vx + R[0][1]*vy, R[1][0]*vx + R[1][1]*vy)
 
-    R_left  = _rot(theta_v + angle_v)
-    R_right = _rot(theta_v - angle_v)
+    R_left  = _rot(theta_v + angulo_v)
+    R_right = _rot(theta_v - angulo_v)
 
     offsets = {0: (0.0, 0.0)}
     for k in range(1, n_left + 1):
@@ -38,7 +38,7 @@ class ConsensusFormation:
     # Formación en V sin suavizado: los offsets siguen instantáneamente
     # el heading de la estructura virtual.
 
-    def step(self, state, neighbors_dict, virtual_state, follower_index, n_robots, angle_v, d, beta):
+    def step(self, state, neighbors_dict, virtual_state, follower_index, n_robots, angulo_v, d, beta):
 
         # --- Estado del centroide virtual ---
         leader_state = None
@@ -48,7 +48,7 @@ class ConsensusFormation:
             leader_state = (x_v, y_v)
 
         # --- Calcular offsets de la V ---
-        offsets   = _compute_offsets(n_robots, theta_v, angle_v, d)
+        offsets   = _compute_offsets(n_robots, theta_v, angulo_v, d)
         my_offset = offsets.get(follower_index, (0.0, 0.0))
 
         # --- Recolectar vecinos físicos y sus offsets ---

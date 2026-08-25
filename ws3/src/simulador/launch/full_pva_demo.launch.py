@@ -28,7 +28,7 @@ WAYPOINTS = [0.0, 10.0]
 # Rayos LIDAR usados por PVA (0 = todos los 360)
 N_RAYS_USED = 36
 
-# Timing
+# Tiempos
 T_RSP       = 3.0
 T_SPAWN_BOT = T_RSP + 0.5
 T_SPAWN_OBS = T_RSP + 1.0
@@ -116,7 +116,7 @@ def generate_launch_description():
                     'waypoints':   WAYPOINTS,
                     'vmax':        0.5,
                     'wmax':        0.6,
-                    'n_rays_used': N_RAYS_USED,
+                    'n_rayos_usados': N_RAYS_USED,
                 }],
                 output='screen'
             )

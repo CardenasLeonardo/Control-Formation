@@ -113,7 +113,7 @@ class TrayectoriaVS:
 # firma en este módulo.
 # ------------------------------------------------------------------
 
-def compute_formation_offsets(n_robots, theta_v, angle_v, d):
+def compute_formation_offsets(n_robots, theta_v, angulo_v, d):
     """Devuelve {índice: (ox, oy)} — offset de cada seguidor respecto al
     centroide, en el marco global, para una formación en V rígida."""
     n_followers = n_robots - 1
@@ -126,7 +126,7 @@ def compute_formation_offsets(n_robots, theta_v, angle_v, d):
 
     offs = {0: (0.0, 0.0)}
     for k in range(1, n_left + 1):
-        offs[k] = rot(theta_v + angle_v, -k*d, 0.0)
+        offs[k] = rot(theta_v + angulo_v, -k*d, 0.0)
     for k in range(1, n_right + 1):
-        offs[n_left + k] = rot(theta_v - angle_v, -k*d, 0.0)
+        offs[n_left + k] = rot(theta_v - angulo_v, -k*d, 0.0)
     return offs

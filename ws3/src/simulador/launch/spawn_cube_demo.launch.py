@@ -49,7 +49,7 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        DeclareLaunchArgument('save_dir',
+        DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/spawn_cube_demo',
             description='Directorio donde se guardan gifs/ y frames/'),
 
@@ -92,12 +92,12 @@ def generate_launch_description():
                 executable='gif_recorder',
                 name='gif_recorder',
                 parameters=[{
-                    'save_dir':      LaunchConfiguration('save_dir'),
+                    'directorio_guardado':      LaunchConfiguration('directorio_guardado'),
                     'gif_name':      'spawn_cube_demo.gif',
                     'fps':           GIF_FPS,
-                    'stop_mode':     'time',
+                    'modo_parada':     'time',
                     't_final':       T_FINAL,
-                    'auto_shutdown': True,
+                    'apagado_automatico': True,
                 }],
                 output='screen'
             )
