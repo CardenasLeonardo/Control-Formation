@@ -1,5 +1,6 @@
 import os
 import math
+import random
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, IncludeLaunchDescription,
@@ -11,15 +12,23 @@ from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 
 
+# Mosaico 3x3 centrado en el origen: los 8 robots ocupan 8 de las 9 celdas
+# de una rejilla regular con coordenadas en {-SEP, 0, +SEP} (la celda
+# central, el origen, queda libre — hacia ahí converge el consenso).
+SEP = 5.0
+
+_GRID_3x3 = [
+    (-1,  1), (0,  1), (1,  1),
+    (-1,  0),          (1,  0),
+    (-1, -1), (0, -1), (1, -1),
+]
+# Yaw inicial aleatorio (uniforme en [-pi, pi]). Semilla fija para que la
+# corrida sea reproducible; cambiar YAW_SEED para otro sorteo.
+YAW_SEED = 42
+_rng = random.Random(YAW_SEED)
 POSES_8 = [
-    (0.0, 0.0,   math.pi / 4),       # robot0
-    (4.0, 1.0,  -math.pi / 2),       # robot1
-    (8.0, 0.0,  -math.pi / 4),       # robot2
-    (1.0, 4.0,   math.pi),           # robot3
-    (8.0, 4.0,   0.0),               # robot4
-    (0.0, 8.0,   3*math.pi / 4),     # robot5
-    (4.0, 9.0,   math.pi / 2),       # robot6
-    (8.0, 8.0,  -3*math.pi / 4),     # robot7
+    (gx * SEP, gy * SEP, _rng.uniform(-math.pi, math.pi))
+    for (gx, gy) in _GRID_3x3
 ]
 
 # Grabación de GIF (cámara cenital) — se detiene sola al llegar a t_final
@@ -27,6 +36,24 @@ POSES_8 = [
 RECORD_GIF    = True
 CAMERA_HEIGHT = 9.0   # estándar del proyecto — "más cerca, robots se ven más grandes"
 GIF_FPS       = 10.0
+
+# Cámara cinematográfica: en vez de dejar la cenital fija, un nodo (camera_cine)
+# mueve la entidad overhead_camera siguiendo un guion por tiempo
+# (establishing -> push-in -> órbita casi cenital -> cierre) centrado en el
+# centroide instantáneo del grupo. Poner en False para volver a la cámara fija.
+CINE_CAMERA   = True
+
+# Super GIF multi-cámara: además de la cenital cinemática, spawnea una
+# segunda cámara isométrica (camera_orbit) que gira sin parar alrededor del
+# grupo. Ambas cámaras graban A LA VEZ durante toda la simulación, cada una
+# en su propia carpeta de frames; al terminar, multi_gif_combiner ensambla
+# el GIF final. Con layout 'secuencia' (default) primero va toda la toma
+# cenital y luego toda la isométrica, como un video que corta de una vista
+# a la otra. Con 'hstack'/'vstack'/'grid' se muestran las dos a la vez.
+# Requiere CINE_CAMERA=True (usa su carpeta de frames como vista frontal).
+MULTICAM_GIF  = True
+MULTICAM_LAYOUT = 'secuencia'   # 'secuencia' | 'hstack' | 'vstack' | 'grid'
+MULTICAM_MAX_FRAMES = 400       # tope de frames del GIF final
 
 
 def launch_setup(context, *args, **kwargs):
@@ -51,6 +78,9 @@ def launch_setup(context, *args, **kwargs):
     camera_sdf = os.path.join(
         get_package_share_directory('simulador'), 'models', 'overhead_camera.sdf'
     )
+    iso_camera_sdf = os.path.join(
+        get_package_share_directory('simulador'), 'models', 'isometric_camera.sdf'
+    )
 
     # Encuadre de cámara: bounding box de las poses iniciales usadas
     wp_x = [p[0] for p in poses]
@@ -68,6 +98,10 @@ def launch_setup(context, *args, **kwargs):
     )
 
     if RECORD_GIF:
+        # Con cámara cinemática, spawnear ya en la pose de "establishing"
+        # (más alta) para que camera_cine no tenga que dar un salto en el
+        # frame 0. Sin ella, se usa la altura estándar del proyecto.
+        spawn_z = 15.0 if CINE_CAMERA else CAMERA_HEIGHT   # = z_establishing de camera_cine
         actions.append(TimerAction(period=2.0, actions=[
             Node(
                 package='gazebo_ros',
@@ -75,12 +109,29 @@ def launch_setup(context, *args, **kwargs):
                 arguments=[
                     '-file', camera_sdf,
                     '-entity', 'overhead_camera',
-                    '-x', str(camera_x), '-y', str(camera_y), '-z', str(CAMERA_HEIGHT),
+                    '-x', str(camera_x), '-y', str(camera_y), '-z', str(spawn_z),
                     '-P', '1.5708',
                 ],
                 output='screen'
             )
         ]))
+
+        # Segunda cámara para el super GIF: isométrica, spawn en el punto de
+        # arranque de la órbita (camera_orbit la reubica en cada tick).
+        if MULTICAM_GIF and CINE_CAMERA:
+            actions.append(TimerAction(period=2.0, actions=[
+                Node(
+                    package='gazebo_ros',
+                    executable='spawn_entity.py',
+                    arguments=[
+                        '-file', iso_camera_sdf,
+                        '-entity', 'isometric_camera',
+                        '-x', str(camera_x + 13.0), '-y', str(camera_y + 13.0), '-z', '10.0',
+                        '-R', '0.0', '-P', '0.5236', '-Y', '-2.356194',
+                    ],
+                    output='screen'
+                )
+            ]))
 
     # Spawn escalonado: RSP → robot → nodo de control (uno por uno para no sobrecargar Gazebo) #
     for i, (x0, y0, yaw) in enumerate(poses):
@@ -117,10 +168,13 @@ def launch_setup(context, *args, **kwargs):
             namespace=ns,
             parameters=[{
                 'tipo_consenso': 'prom_err',                   # tipo: consenso por promedio de errores
-                'k1':             0.8,                          # ganancia lineal
-                'k2':             1.0,                          # ganancia angular
-                'vmax':           1.0,                          # velocidad lineal máx (m/s)
-                'wmax':           1.0,                          # velocidad angular máx (rad/s)
+                # Ganancias y topes reducidos para este experimento: los
+                # robots se reunían demasiado rápido para apreciar el
+                # movimiento de cámara. Con esto la convergencia tarda ~2x.
+                'k1':             0.4,                          # ganancia lineal (era 0.8)
+                'k2':             0.6,                          # ganancia angular (era 1.0)
+                'vmax':           0.5,                          # velocidad lineal máx m/s (era 1.0)
+                'wmax':           0.8,                          # velocidad angular máx rad/s (era 1.0)
             }],
             output='screen'
         )
@@ -179,18 +233,124 @@ def launch_setup(context, *args, **kwargs):
         ])
     )
 
+    topicos_odom = [f'/robot{i}/odom' for i in range(n)]
+    multicam = RECORD_GIF and CINE_CAMERA and MULTICAM_GIF
+
     if RECORD_GIF:
+        # gif_recorder de la vista cenital/frontal. En modo multicam escribe
+        # en su propia subcarpeta (frames_frontal) y NO apaga la simulación
+        # (de eso se encarga el gif_recorder de la iso, que arranca 2do y
+        # espera a que multi_gif_combiner termine).
+        frontal_params = {
+            'directorio_guardado': directorio_guardado,
+            'gif_name':            'consenso_prom.gif',
+            'fps':                 GIF_FPS,
+            't_final':             t_final,
+            'apagado_automatico':  not multicam,
+        }
+        if multicam:
+            frontal_params['directorio_guardado'] = os.path.join(directorio_guardado, 'frontal')
         actions.append(TimerAction(period=late_delay, actions=[
             Node(
                 package='simulador',
                 executable='gif_recorder',
                 name='gif_recorder',
+                parameters=[frontal_params],
+                output='screen'
+            )
+        ]))
+
+    if RECORD_GIF and CINE_CAMERA:
+        # Cámara cenital cinemática (guion por fases). Su reloj interno parte
+        # en la primera odometría válida y se sincroniza con t_final.
+        actions.append(TimerAction(period=late_delay, actions=[
+            Node(
+                package='simulador',
+                executable='camera_cine',
+                name='camera_cine',
                 parameters=[{
-                    'directorio_guardado':      directorio_guardado,
-                    'gif_name':      'consenso_prom.gif',
-                    'fps':           GIF_FPS,
-                    't_final':       t_final,
-                    'apagado_automatico': True,
+                    'nombre_entidad': 'overhead_camera',
+                    'topicos_odom':   topicos_odom,
+                    't_final':        t_final,
+                    # El mosaico 3x3 (paso SEP=5, centrado en el origen)
+                    # arranca ocupando ~10x10 m.
+                    'z_establishing': 15.0,
+                    'z_pushin':        9.0,
+                    'z_orbita':        7.5,
+                    'z_cierre':        5.0,
+                }],
+                output='screen'
+            )
+        ]))
+
+    if multicam:
+        iso_dir = os.path.join(directorio_guardado, 'iso')
+
+        # Cámara isométrica orbitando sin parar alrededor del centroide, con
+        # un push-in de ~4 s superpuesto (se acerca mientras sigue girando).
+        # Radio 'amplio' grande porque el mosaico 3x3 arranca muy disperso.
+        actions.append(TimerAction(period=late_delay, actions=[
+            Node(
+                package='simulador',
+                executable='camera_orbit',
+                name='camera_orbit',
+                parameters=[{
+                    'nombre_entidad': 'isometric_camera',
+                    'topicos_odom':   topicos_odom,
+                    't_final':        t_final,
+                    'radio':          13.0,   # vista amplia inicial
+                    'altura':         10.0,
+                    'vueltas':        1.0,
+                    'zoom_inicio':    0.0,    # push-in desde el primer frame
+                    'zoom_duracion':  4.0,    # dura ~4 s mientras la cámara gira
+                    'radio_zoom':     4.5,    # bien cerca, tras el push-in
+                    'altura_zoom':    3.9,
+                }],
+                output='screen'
+            )
+        ]))
+
+        # Segundo gif_recorder: captura la vista isométrica. Apaga la
+        # simulación al terminar, con retardo mayor que el del combinador.
+        actions.append(TimerAction(period=late_delay, actions=[
+            Node(
+                package='simulador',
+                executable='gif_recorder',
+                name='gif_recorder_iso',
+                parameters=[{
+                    'directorio_guardado': iso_dir,
+                    'topico_imagen':       '/isometric_camera/image_raw',
+                    'gif_name':            'consenso_prom_iso.gif',
+                    'fps':                 GIF_FPS,
+                    't_final':             t_final,
+                    'retardo_parada':      3.0,
+                    'apagado_automatico':  True,
+                }],
+                output='screen'
+            )
+        ]))
+
+        # Fusiona ambas carpetas de frames en el super GIF, sincronizadas
+        # por índice. retardo_parada < el del gif_recorder_iso para terminar
+        # de escribir antes del pkill -9.
+        actions.append(TimerAction(period=late_delay, actions=[
+            Node(
+                package='simulador',
+                executable='multi_gif_combiner',
+                name='multi_gif_combiner',
+                parameters=[{
+                    'directorio_guardado': directorio_guardado,
+                    'fuentes_dirs':        [
+                        os.path.join(directorio_guardado, 'frontal', 'frames'),
+                        os.path.join(iso_dir, 'frames'),
+                    ],
+                    'fuentes_prefijos':    ['frame'],
+                    'gif_name':            'consenso_prom_multicam.gif',
+                    'fps':                 GIF_FPS,
+                    'layout':              MULTICAM_LAYOUT,
+                    'gif_max_frames':      MULTICAM_MAX_FRAMES,
+                    't_final':             t_final,
+                    'retardo_parada':      1.5,
                 }],
                 output='screen'
             )
@@ -209,7 +369,10 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'radio_vecinos',
-            default_value='5.0',
+            # Con el mosaico 3x3 de paso SEP=5 m, los vecinos ortogonales
+            # están a 5 m y los diagonales a ~7.07 m. 7.5 m mantiene el
+            # grafo conexo (incluye diagonales) sin volverlo casi completo.
+            default_value='7.5',
             description='Radio de percepción AIRE (metros)'
         ),
         DeclareLaunchArgument(

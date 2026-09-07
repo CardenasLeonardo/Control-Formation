@@ -37,6 +37,13 @@ class ConsensoNode(Node):
         self.declare_parameter('angulo_v',   0.785398)
         self.declare_parameter('d',         1.5)
         self.declare_parameter('beta',      2.0)
+        # Estrategia previa (histórica) de mantenimiento de formación: la
+        # referencia de la V es el líder físico real (su pose llega por AIRE
+        # en 'vecinos_rx', igual que cualquier vecino) en vez de un centroide
+        # de Estructura Virtual publicado en /estructura_virtual. Con esto no
+        # hace falta lanzar vs_node — el mismo criterio que usa
+        # states_plotter_v2 con referencia_error='leader_robot'.
+        self.declare_parameter('usar_lider_fisico', False)
 
         # --- Parámetros PVA (evasión de obstáculos) ---
         self.declare_parameter('d_seguro',      0.85)
@@ -65,6 +72,7 @@ class ConsensoNode(Node):
             self.d           = self.get_parameter('d').value
             self.beta        = self.get_parameter('beta').value
             self.id_lider   = self.get_parameter('id_lider').value
+            self.usar_lider_fisico = self.get_parameter('usar_lider_fisico').value
             try:
                 self.follower_index = int(self.id_robot.replace('robot', ''))
             except ValueError:
@@ -95,7 +103,7 @@ class ConsensoNode(Node):
         self.create_subscription(Odometry,   'odom',         self.odom_callback,     10)
         self.create_subscription(RobotState, 'vecinos_rx', self.neighbor_callback, 10)
         self.create_subscription(LaserScan,  'scan',         self.scan_callback,     10)
-        if self.tipo_consenso == 'formacion':
+        if self.tipo_consenso == 'formacion' and not self.usar_lider_fisico:
             self.create_subscription(RobotState, '/estructura_virtual',
                                      self.virtual_callback, 10)
             self.create_subscription(Bool, '/estructura_virtual_lista',
@@ -169,16 +177,27 @@ class ConsensoNode(Node):
             result = self.consensus.step(s, neighbors,
                                          self.id_robot, self.id_lider, self.k_lider)
         elif self.tipo_consenso == 'formacion':
-            if not self.virtual_ready or self.virtual_state is None:
-                # vs_node todavía no confirmó spawn completo (todas las
-                # esferas + waypoints creados en Gazebo) o aún no llegó su
-                # primer estado. No hay fallback: moverse antes de esa
-                # confirmación es exactamente el bug que se busca evitar
-                # (robots arrancando con datos a medias).
-                self.cmd_pub.publish(Twist())
-                return
+            if self.usar_lider_fisico:
+                # Estrategia previa: la referencia de la V es la pose real
+                # del líder físico, recibida por AIRE como cualquier vecino
+                # (no depende de vs_node ni de /estructura_virtual).
+                lider = neighbors.get(self.id_lider)
+                if lider is None:
+                    self.cmd_pub.publish(Twist())
+                    return
+                virtual_state = lider  # (x, y, theta) del líder
+            else:
+                if not self.virtual_ready or self.virtual_state is None:
+                    # vs_node todavía no confirmó spawn completo (todas las
+                    # esferas + waypoints creados en Gazebo) o aún no llegó su
+                    # primer estado. No hay fallback: moverse antes de esa
+                    # confirmación es exactamente el bug que se busca evitar
+                    # (robots arrancando con datos a medias).
+                    self.cmd_pub.publish(Twist())
+                    return
+                virtual_state = self.virtual_state
             result = self.consensus.step(s, neighbors,
-                                         self.virtual_state, self.follower_index,
+                                         virtual_state, self.follower_index,
                                          self.n_robots, self.angulo_v, self.d, self.beta)
 
         if result is None:

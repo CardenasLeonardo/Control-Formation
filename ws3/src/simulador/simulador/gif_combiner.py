@@ -180,6 +180,20 @@ class GifCombiner(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = GifCombiner()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        # Ctrl+C: combinar con lo que gif_recorder/pva_plotter ya
+        # hayan terminado de escribir en disco hasta este instante,
+        # en vez de morir sin armar el GIF combinado. El Ctrl+C llega
+        # a los 3 nodos casi al mismo tiempo -- un margen chico evita
+        # combinar mientras los otros dos todavía están escribiendo
+        # su último PNG (peor caso sin esto: solo se pierde el último
+        # frame parcial, _count_frames ya cuenta lo que hay en disco).
+        node.get_logger().info("Ctrl+C recibido — esperando escritura final y combinando...")
+        time.sleep(1.0)
+        node._trigger_finalize()
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()

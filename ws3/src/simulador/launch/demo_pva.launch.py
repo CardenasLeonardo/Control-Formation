@@ -40,8 +40,9 @@ def launch_setup(context, *args, **kwargs):
     waypoints     = [float(v) for v in waypoints_str.split(',')]
 
     simulador_pkg = get_package_share_directory('simulador')
-    obstacle_sdf  = os.path.join(simulador_pkg, 'models', 'obstacle_cylinder.sdf')
+    obstacle_sdf  = os.path.join(simulador_pkg, 'models', 'obstacles', 'obstacle_cylinder.sdf')
     camera_sdf    = os.path.join(simulador_pkg, 'models', 'overhead_camera.sdf')
+    iso_camera_sdf = os.path.join(simulador_pkg, 'models', 'isometric_camera.sdf')
     world_path    = os.path.join(simulador_pkg, 'worlds', 'demo.world')  # piso transparente
 
     articubot_pkg = get_package_share_directory('articubot_one')
@@ -81,25 +82,27 @@ def launch_setup(context, *args, **kwargs):
         )
     ]))
 
-    # Cámara cenital sobre el centro del circuito (2.0, 2.0), altura estándar
-    # del proyecto (9.0 m) para la vista amplia.
+    # Cámara isométrica por vueltas (camera_lap_switch): vuelta 1 seguidora
+    # (isométrica orbitando a robot0), vuelta 2 en adelante aérea fija.
+    # Circuito de 4x4 m — radios pequeños respecto al mosaico de los
+    # experimentos de consenso. Spawn ya en la pose orbital inicial.
     actions.append(TimerAction(period=3.5, actions=[
         Node(
             package='gazebo_ros',
             executable='spawn_entity.py',
             arguments=[
-                '-file', camera_sdf,
-                '-entity', 'overhead_camera',
-                '-x', '2.0', '-y', '2.0', '-z', '9.0',
-                '-P', '1.5708',
+                '-file', iso_camera_sdf,
+                '-entity', 'isometric_camera',
+                '-x', '1.77', '-y', '1.77', '-z', '2.0',
+                '-R', '0.0', '-P', '0.5236', '-Y', '-2.356194',
             ],
             output='screen'
         )
     ]))
 
     # Gráfica de posición (trayectoria del robot, un solo panel — sin error de
-    # formación porque aquí no hay líder ni consenso). Guarda al completar la
-    # vuelta, antes de que gif_recorder mate el proceso con su apagado_automatico.
+    # formación porque aquí no hay líder ni consenso). Con 2+ vueltas en
+    # bucle, guarda por t_final (no al primer 'goal').
     actions.append(TimerAction(period=5.5, actions=[
         Node(
             package='simulador',
@@ -110,15 +113,13 @@ def launch_setup(context, *args, **kwargs):
                 't_final':           180.0,
                 'n_robots_esperados': 1,
                 'solo_trayectoria':   True,
-                'modo_parada':         'goal',
-                'topico_meta':        '/robot0/meta_final_alcanzada',
-                'retardo_parada':        1.0,
             }],
             output='screen'
         )
     ]))
 
-    # Grabador de GIF — cierra solo al completar una vuelta del circuito
+    # Grabador de GIF — con 2+ vueltas en bucle, se corta por t_final (no al
+    # primer 'goal', que ahora solo marca el cierre de la vuelta 1).
     actions.append(TimerAction(period=5.5, actions=[
         Node(
             package='simulador',
@@ -126,11 +127,9 @@ def launch_setup(context, *args, **kwargs):
             name='gif_recorder',
             parameters=[{
                 'directorio_guardado':      directorio_guardado,
+                'topico_imagen': '/isometric_camera/image_raw',
                 'gif_name':      'demo_pva.gif',
                 'fps':           10.0,
-                'modo_parada':     'goal',
-                'topico_meta':    '/robot0/meta_final_alcanzada',
-                'retardo_parada':    2.0,
                 't_final':       180.0,
                 'apagado_automatico': True,
             }],
@@ -138,24 +137,30 @@ def launch_setup(context, *args, **kwargs):
         )
     ]))
 
-    # Cámara dinámica: se acerca al robot solo en el PRIMER acercamiento a un
-    # obstáculo (zoom_unico=True); de ahí en adelante se queda en vista amplia.
-    obstacles_flat = [v for _, ox, oy in OBSTACLES for v in (ox, oy)]
+    # Cámara por vueltas: vuelta 1 seguidora (isométrica orbitando a
+    # robot0, con push-in al arrancar), vuelta 2 en adelante aérea fija
+    # sobre el centro del circuito (2,2) — se ve el diamante de obstáculos
+    # completo. El cambio de modo lo dispara meta_final_alcanzada, que
+    # navigate_waypoints_pva publica en cada cierre de vuelta.
     actions.append(TimerAction(period=5.5, actions=[
         Node(
             package='simulador',
-            executable='camera_zoom',
-            name='camera_zoom',
+            executable='camera_lap_switch',
+            name='camera_lap_switch',
             parameters=[{
-                'nombre_entidad': 'overhead_camera',
-                'topico_odom':  '/robot0/odom',
-                'obstaculos':   obstacles_flat,
-                'amplio_x':      2.0,
-                'amplio_y':      2.0,
-                'amplio_z':      9.0,
-                'zoom_z':      2.5,
-                'radio_zoom': 1.8,
-                'zoom_unico':   True,
+                'nombre_entidad': 'isometric_camera',
+                'topicos_odom':  ['/robot0/odom'],
+                'topico_evento':  '/robot0/meta_final_alcanzada',
+                'modos_por_vuelta': ['orbital', 'aerea'],
+                # Modo aérea fija, centrada en el circuito.
+                'centro_x':       2.0,
+                'centro_y':       2.0,
+                'altura_aerea':   6.0,
+                'transicion':     3.0,
+                # Modo seguimiento orbital de robot0.
+                'radio_orbita':   2.5,
+                'altura_orbita':  2.0,
+                'grados_por_seg': 8.0,
             }],
             output='screen'
         )
@@ -193,9 +198,9 @@ def launch_setup(context, *args, **kwargs):
         )
     ]))
 
-    # PVA plotter — corre hasta Ctrl+C, guarda PDF al cerrar; además graba
-    # la evolución del polígono como GIF, sincronizado con la misma meta
-    # que gif_recorder (retardo_parada más corto para que termine primero).
+    # PVA plotter — con 2+ vueltas en bucle, graba/cierra por t_final (no al
+    # primer 'goal'); guarda PDF al cerrar y graba la evolución del polígono
+    # como GIF, cerrando antes que gif_recorder para dejar sus frames listos.
     actions.append(TimerAction(period=6.0, actions=[
         Node(
             package='simulador',
@@ -208,10 +213,26 @@ def launch_setup(context, *args, **kwargs):
                 'directorio_guardado':    directorio_guardado,
                 'gif_name':    'pva_evolution.gif',
                 'fps_grabacion':  10.0,
-                'modo_parada':   'goal',
-                'topico_meta':  '/robot0/meta_final_alcanzada',
-                'retardo_parada':  1.0,
                 't_final':     180.0,
+            }],
+            output='screen'
+        )
+    ]))
+
+    # GIF combinado: cámara + evolución del polígono PVA lado a lado.
+    # Cierra por t_final, después de pva_plotter y antes de gif_recorder
+    # (que además apaga la simulación), para que ambas carpetas de frames
+    # ya estén completas cuando se combine.
+    actions.append(TimerAction(period=6.0, actions=[
+        Node(
+            package='simulador',
+            executable='gif_combiner',
+            name='gif_combiner',
+            parameters=[{
+                'directorio_guardado':     directorio_guardado,
+                'gif_name':     'demo_pva_combined.gif',
+                'fps':          10.0,
+                't_final':      180.0,
             }],
             output='screen'
         )

@@ -1,5 +1,6 @@
 import os
 import math
+import shutil
 import signal
 import threading
 import time
@@ -187,6 +188,13 @@ class PVAPlotter(Node):
     # se vería el PVA puro junto al comportamiento real de deadlock.
     _SHOW_PVA_COMPARE = False
 
+    # Líneas punteadas de referencia: una recta por cada ángulo de rayo
+    # posible, saliendo del origen (la NORMAL de la restricción que ese
+    # rayo generaría). Servían para ver de antemano dónde debería
+    # aparecer cada restricción; con todos los rayos activos ensucian la
+    # figura. Poner en True para reactivarlas.
+    _SHOW_RAY_GUIDES = False
+
     def build_layout(self):
 
         n = len(self.data)
@@ -333,16 +341,17 @@ class PVAPlotter(Node):
         # antemano dónde debería aparecer cada una — extendidas hasta
         # el borde del cuadro visible [-1,1]x[-1,1] (no hasta d_seguro
         # ni d_influencia).
-        lim = self._AXIS_LIM
-        for angle in self._ray_angles:
-            dx = math.cos(angle)
-            dy = self._RP * math.sin(angle)
-            scale = max(abs(dx), abs(dy), 1e-12)
-            t = lim / scale
-            ax.plot(
-                [0.0, dx * t], [0.0, dy * t],
-                color="dimgray", linestyle=":", linewidth=1.4, alpha=0.8, zorder=0,
-            )
+        if self._SHOW_RAY_GUIDES:
+            lim = self._AXIS_LIM
+            for angle in self._ray_angles:
+                dx = math.cos(angle)
+                dy = self._RP * math.sin(angle)
+                scale = max(abs(dx), abs(dy), 1e-12)
+                t = lim / scale
+                ax.plot(
+                    [0.0, dx * t], [0.0, dy * t],
+                    color="dimgray", linestyle=":", linewidth=1.4, alpha=0.8, zorder=0,
+                )
 
         # Los 4 límites de velocidad (v_max/w_max) son CONSTANTES — se
         # dibujan SIEMPRE como el rectángulo fijo que son, en ambos
@@ -639,16 +648,34 @@ class PVAPlotter(Node):
         now = time.time() - self._rec_start_time
         if now - self._last_capture < self._min_period_rec:
             return
-        self._last_capture = now
+
+        # Sincronización con gif_recorder (cámara): el índice de frame
+        # SIEMPRE debe corresponder a idx/fps_grabacion segundos de
+        # tiempo real transcurrido, igual que allá. Si este bucle
+        # (matplotlib, más lento y variable que la cámara) se atrasó y
+        # se saltó uno o más períodos, hay que RELLENAR esos huecos
+        # repitiendo el último frame ya guardado — si solo se avanza
+        # el índice de 1 en 1 sin más, frame-i deja de representar el
+        # mismo instante que frame-i de la cámara y el GIF combinado
+        # se desincroniza cada vez más (el PVA "se adelanta").
+        huecos = int((now - self._last_capture) / self._min_period_rec) - 1
+        self._last_capture += self._min_period_rec * (huecos + 1)
 
         with self._rec_lock:
-            idx = self._frame_count
-            self._frame_count += 1
+            idx_base = self._frame_count
+            self._frame_count += huecos + 1
 
         self.fig_main.savefig(
-            os.path.join(self.frames_dir, f"frame-{idx}.png"),
+            os.path.join(self.frames_dir, f"frame-{idx_base}.png"),
             dpi=100
         )
+        # Los huecos se rellenan copiando el mismo PNG recién guardado
+        # (repetir el último frame real, no interpolar ni inventar).
+        if huecos > 0:
+            origen = os.path.join(self.frames_dir, f"frame-{idx_base}.png")
+            for h in range(1, huecos + 1):
+                destino = os.path.join(self.frames_dir, f"frame-{idx_base + h}.png")
+                shutil.copyfile(origen, destino)
 
         if self.modo_parada == 'time' and now >= self.t_final:
             with self._rec_lock:

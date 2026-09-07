@@ -32,8 +32,18 @@ class NavigateWaypoints(Node):
         self.declare_parameter('waypoints', [0.0, 0.0, 5.0, 0.0])
         self.declare_parameter('vmax',     1.0)
         self.declare_parameter('wmax',     1.0)
+        # Radio (m) para dar un waypoint por alcanzado. Antes fijo en 2.0,
+        # lo que hacía que el líder cortara las esquinas y se quedara ~medio
+        # a dos metros corto de cada punto.
+        self.declare_parameter('tol_waypoint', 0.4)
         self.declare_parameter('n_rayos_usados', 0)
         self.declare_parameter('en_bucle',     True)
+        # Nº de waypoints iniciales que solo se recorren en la PRIMERA
+        # pasada; en las vueltas siguientes el ciclo arranca desde el índice
+        # 'wp_arranque'. Útil cuando el circuito parte del origen (0,0) y no
+        # se quiere volver a pasar por ahí en cada vuelta: con wp_arranque=1
+        # el (0,0) inicial se recorre una sola vez.
+        self.declare_parameter('wp_arranque', 0)
         self.declare_parameter('d_seguro',      0.85)
         self.declare_parameter('d_influencia', 3.0)
         self.declare_parameter('xi',            2.0)
@@ -58,7 +68,10 @@ class NavigateWaypoints(Node):
             self.waypoints = [(0.0, 0.0)]
 
         self.wp_index = 0
-        self.tolerance = 2
+        self.wp_arranque = max(0, min(
+            int(self.get_parameter('wp_arranque').value),
+            len(self.waypoints) - 1))
+        self.tolerance = float(self.get_parameter('tol_waypoint').value)
 
         self.meta_x, self.meta_y = self.waypoints[self.wp_index]
 
@@ -208,8 +221,13 @@ class NavigateWaypoints(Node):
 
         if self.wp_index == len(self.waypoints) - 1:
             self.goal_reached_pub.publish(Bool(data=True))
+            # Cerrada una vuelta: en las siguientes se omiten los primeros
+            # 'wp_arranque' waypoints (tramo de entrada, p. ej. el (0,0)
+            # inicial) y el ciclo continúa desde ese índice.
+            self.wp_index = self.wp_arranque
+        else:
+            self.wp_index = (self.wp_index + 1) % len(self.waypoints)
 
-        self.wp_index = (self.wp_index + 1) % len(self.waypoints)
         self.meta_x, self.meta_y = self.waypoints[self.wp_index]
 
         self.get_logger().info(

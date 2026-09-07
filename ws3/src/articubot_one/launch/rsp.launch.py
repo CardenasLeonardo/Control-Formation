@@ -14,11 +14,13 @@ def generate_launch_description():
 
     namespace = LaunchConfiguration('namespace')
     use_sim_time = LaunchConfiguration('use_sim_time')
+    es_lider = LaunchConfiguration('es_lider')
 
     robot_description = ParameterValue(
         Command([
             'xacro ', xacro_file,
-            ' namespace:=', namespace
+            ' namespace:=', namespace,
+            ' es_lider:=', es_lider
         ]),
         value_type=str
     )
@@ -34,7 +36,12 @@ def generate_launch_description():
             default_value='false',
             description='Usar tiempo de simulación'
         ),
-        
+        DeclareLaunchArgument(
+            'es_lider',
+            default_value='false',
+            description='Si es true, el robot se pinta de verde (líder)'
+        ),
+
         Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',

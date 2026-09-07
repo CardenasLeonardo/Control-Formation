@@ -13,54 +13,51 @@ from ament_index_python.packages import get_package_share_directory
 
 
 # ------------------------------------------------------------------
-# Variante de vs_formacion.launch.py con la trayectoria ORIGINAL
-# (Control-Formation-87bcac3, experimentación previa) en vez del
-# cuadrado con esquinas redondeadas. vs_formacion.launch.py se deja
-# intacto a propósito: con el cuadrado se reproduce el efecto látigo
-# en algunos robots por no ser una trayectoria "noble" respecto a las
-# capacidades cinemáticas individuales — eso se documenta tal cual.
-# Esta variante usa una ruta que sí respeta esas capacidades.
+# Parámetros globales
 # ------------------------------------------------------------------
 
 N_ROBOTS = 5
 ANGLE_V  = math.pi / 4
 D        = 1.0
 
-THETA_0  = math.pi / 2.0   # heading inicial: norte
+# Escenario común a las cuatro experimentaciones (consenso_lider,
+# consenso_formacion, vs_formacion): robot0 en el origen mirando al este
+# (theta=0), formación V ya desplegada al spawn.
+THETA_0  = 0.0   # heading inicial: este
 
-# Centroide de la estructura virtual
-VS_X = 3.0
-VS_Y = 0.0
+# Robots spawnean en el origen (mismo punto de partida que los demás
+# experimentos); el centroide de la estructura virtual arranca ahí también.
+ROBOT_X = 0.0
+ROBOT_Y = 0.0
+VS_X = ROBOT_X
+VS_Y = ROBOT_Y
 
-# Robots spawnean 2.5 m detrás de la estructura virtual
-ROBOT_OFFSET = 2.5
-ROBOT_X = VS_X - math.cos(THETA_0) * ROBOT_OFFSET   # 3.0
-ROBOT_Y = VS_Y - math.sin(THETA_0) * ROBOT_OFFSET   # -2.5
-
+# Estructura Virtual con Generador de Trayectoria ("noble"): la spline
+# Catmull-Rom respeta las capacidades cinemáticas individuales al recorrer
+# el PERÍMETRO del mosaico en orden — sin el efecto látigo del zigzag de
+# vs_formacion_desafiante.launch.py, que salta entre esquinas opuestas con
+# los mismos 8 puntos.
+#
 # waypoints[0] es la posición inicial del centroide; la curva pasa por todos
-# ellos. Ruta de ESTRÉS (deliberadamente exigente, a diferencia de la
-# trayectoria "noble" original de la experimentación previa): muchos
-# waypoints, giros cerrados entre segmentos consecutivos (71°-152°,
-# incluido un giro casi en U) y tramos de longitud muy dispar (2.5m a
-# 9m), para ver hasta dónde aguanta la formación sin inducir el efecto
-# látigo del cuadrado de vs_formacion.launch.py. El último punto sigue
-# siendo (ROBOT_X, ROBOT_Y) —el spawn físico de los robots—, no
-# (VS_X, VS_Y), para que el GIF cierre el ciclo exactamente donde
-# arrancaron.
+# ellos. Recorrido por las 8 celdas del mosaico 3x3 (mismas posiciones
+# (-5,5)..(5,-5) del consenso promedio, sin el centro) — mismo criterio que
+# consenso_lider/consenso_formacion. idx 0 = (0,0) es el arranque (solo 1a
+# vez, WP_ARRANQUE=1); idx 1..8 es el circuito perimetral antihorario que se
+# repite en bucle:
+#   arranque: (0,0)
+#   circuito: (5,0) (5,5) (0,5) (-5,5) (-5,0) (-5,-5) (0,-5) (5,-5)
 WAYPOINTS = [
-    3.0, 0.0,      # inicio (VS_X, VS_Y)
-    3.0, 4.0,      # tramo largo al norte
-    0.5, 4.3,      # giro cerrado (~83°)
-    0.2, 1.0,      # vuelta abrupta hacia el sur (~92°)
-    3.5, 1.3,      # zigzag: gira al este (~100°)
-    3.8, -2.0,     # otra vuelta cerrada hacia el sur (~90°)
-    0.0, -2.3,     # gira hacia el oeste (~91°)
-    -3.5, 6.0,     # tramo largo diagonal (9m)
-    -4.0, 0.0,     # giro muy cerrado, casi en U (~152°)
-    -1.0, -0.3,    # zigzag corto tras el tramo largo (~89°)
-    -1.0, -3.0,    # baja (~84°)
-    ROBOT_X, ROBOT_Y - 2,  # cierre del bucle
+    0.0, 0.0,
+    5.0, 0.0,
+    5.0, 5.0,
+    0.0, 5.0,
+    -5.0, 5.0,
+    -5.0, 0.0,
+    -5.0, -5.0,
+    0.0, -5.0,
+    5.0, -5.0,
 ]
+WP_ARRANQUE = 1
 
 # Tiempos
 T_START      = 3.0
@@ -69,30 +66,26 @@ T_AIRE       = T_START + N_ROBOTS * T_ROBOT_STEP + 1.0   # 11.5 s
 T_CONTROL    = T_AIRE + 1.0                               # 12.5 s
 START_DELAY  = T_CONTROL - T_START + 2.0                 # 11.5 s
 
-# Grabación de GIF (cámara cenital) — se detiene sola al completar la
-# trayectoria de la estructura virtual, no por tiempo fijo
+# Grabación de GIF — se detiene por t_final (T_FINAL), no al primer cierre
+# de circuito, porque el centroide da varias vueltas.
 RECORD_GIF    = True
 GIF_FPS       = 10.0
 STOP_DELAY    = 2.0
 
-# Cierre de las gráficas (states_plotter_v2): margen generoso sobre el tiempo
-# estimado para recorrer toda la trayectoria a v_max=0.25 m/s. Ruta de
-# estrés: ~45m de distancia poligonal entre waypoints, pero la curva
-# Catmull-Rom real es más larga en los giros cerrados (puede formar
-# bucles locales) — se sube el margen respecto a la ruta original.
-T_FINAL = 260.0
+# Cámara por vueltas (camera_lap_switch): un modo de encuadre por vuelta del
+# centroide virtual al mosaico, cambiando con cada cierre de circuito
+# (evento 'meta_final_alcanzada', sin namespace — lo publica vs_node). Guion:
+#   vuelta 1: SIGUIENDO al centroide virtual (isométrica orbitándolo)
+#   vuelta 2: AÉREA FIJA (encuadra todo el circuito)
+#   vuelta 3+: SIGUIENDO al centroide otra vez
+# Poner en False para volver a la cenital fija de siempre.
+LAP_SWITCH_CAMERA = True
 
-# Encuadre de cámara: misma condición de toma que vs_formacion.launch.py
-# (CAMERA_HEIGHT=9.0 fijo, "más cerca, robots se ven más grandes"). El centro
-# se calcula del bounding box real de los waypoints —aquí no hay un cuadrado
-# de referencia como en la otra trayectoria— y a 9m de altura (fov=1.3 rad)
-# cubre de sobra los ~10m del lado más largo de esta ruta (~13.7m de diámetro
-# visible, ~3.7m de margen).
-_WP_X = WAYPOINTS[0::2]
-_WP_Y = WAYPOINTS[1::2]
-CAMERA_X      = (max(_WP_X) + min(_WP_X)) / 2.0
-CAMERA_Y      = (max(_WP_Y) + min(_WP_Y)) / 2.0
-CAMERA_HEIGHT = 9.0
+# Centro del encuadre aéreo (centro del mosaico 3x3).
+MOSAICO_CENTRO = (0.0, 0.0)
+
+# Duración total: margen generoso para varias vueltas completas al mosaico.
+T_FINAL = 540.0   # 9 min
 
 
 # ------------------------------------------------------------------
@@ -131,12 +124,15 @@ def launch_setup(context, *args, **kwargs):
     camera_sdf    = os.path.join(
         get_package_share_directory('simulador'), 'models', 'overhead_camera.sdf'
     )
+    iso_camera_sdf = os.path.join(
+        get_package_share_directory('simulador'), 'models', 'isometric_camera.sdf'
+    )
 
     robot_pos = _v_positions(N_ROBOTS, ROBOT_X, ROBOT_Y, THETA_0, ANGLE_V, D)
 
     actions = []
 
-    if RECORD_GIF:
+    if RECORD_GIF and not LAP_SWITCH_CAMERA:
         actions.append(TimerAction(period=T_START, actions=[
             Node(
                 package='gazebo_ros',
@@ -144,13 +140,35 @@ def launch_setup(context, *args, **kwargs):
                 arguments=[
                     '-file', camera_sdf,
                     '-entity', 'overhead_camera',
-                    '-x', str(CAMERA_X), '-y', str(CAMERA_Y), '-z', str(CAMERA_HEIGHT),
+                    '-x', '2.5', '-y', '2.5', '-z', '9.0',
                     '-P', '1.5708',
                 ],
                 output='screen'
             )
         ]))
 
+    if RECORD_GIF and LAP_SWITCH_CAMERA:
+        # Cámara isométrica: 1a vuelta en modo orbital (sigue al centroide
+        # virtual), así que se spawnea ya en una pose isométrica cercana;
+        # camera_lap_switch la controla desde ahí.
+        mcx, mcy = MOSAICO_CENTRO
+        actions.append(TimerAction(period=T_START, actions=[
+            Node(
+                package='gazebo_ros',
+                executable='spawn_entity.py',
+                arguments=[
+                    '-file', iso_camera_sdf,
+                    '-entity', 'isometric_camera',
+                    '-x', str(mcx + 3.9), '-y', str(mcy + 3.9), '-z', '4.0',
+                    '-R', '0.0', '-P', '0.5236', '-Y', '-2.356194',
+                ],
+                output='screen'
+            )
+        ]))
+
+    if RECORD_GIF:
+        gif_topico = ('/isometric_camera/image_raw' if LAP_SWITCH_CAMERA
+                      else '/overhead_camera/image_raw')
         actions.append(TimerAction(period=T_AIRE, actions=[
             Node(
                 package='simulador',
@@ -158,13 +176,52 @@ def launch_setup(context, *args, **kwargs):
                 name='gif_recorder',
                 parameters=[{
                     'directorio_guardado':      directorio_guardado,
+                    'topico_imagen': gif_topico,
                     'gif_name':      'vs_formacion_noble.gif',
                     'fps':           GIF_FPS,
-                    'modo_parada':     'goal',
-                    'topico_meta':    '/meta_final_alcanzada',
+                    # El centroide da varias vueltas: se corta por T_FINAL,
+                    # no al primer cierre de circuito.
+                    't_final':       T_FINAL,
                     'retardo_parada':    STOP_DELAY,
-                    't_final':       300.0,
                     'apagado_automatico': True,
+                }],
+                output='screen'
+            )
+        ]))
+
+    if RECORD_GIF and LAP_SWITCH_CAMERA:
+        topicos_odom = [f'/robot{i}/odom' for i in range(N_ROBOTS)]
+        mcx, mcy = MOSAICO_CENTRO
+        actions.append(TimerAction(period=T_AIRE, actions=[
+            Node(
+                package='simulador',
+                executable='camera_lap_switch',
+                name='camera_lap_switch',
+                parameters=[{
+                    'nombre_entidad':  'isometric_camera',
+                    'topicos_odom':    topicos_odom,
+                    'tasa_actualizacion': 30.0,
+                    # vs_node publica esto (sin namespace) cada vez que el
+                    # centroide cierra el circuito; camera_lap_switch avanza
+                    # un modo en la lista con cada uno.
+                    'topico_evento':   '/meta_final_alcanzada',
+                    # No hay líder físico aquí: se sigue el centroide del
+                    # grupo (todos los robots convergen al mismo punto de la
+                    # V, sin ninguno por delante).
+                    'objetivo_orbital': 'centroide',
+                    # Guion: vuelta 1 seguidora, vuelta 2 aérea, vuelta 3+
+                    # seguidora otra vez.
+                    'modos_por_vuelta': ['orbital', 'aerea', 'orbital'],
+                    # Modo aérea fija (sobre el centro del mosaico).
+                    'centro_x':        float(mcx),
+                    'centro_y':        float(mcy),
+                    'altura_aerea':    11.0,
+                    # Transición al cambiar de modo.
+                    'transicion':      4.0,
+                    # Modo seguimiento orbital del centroide.
+                    'radio_orbita':    5.5,
+                    'altura_orbita':   4.0,
+                    'grados_por_seg':  3.0,   # giro lento (~1 vuelta cada 2 min)
                 }],
                 output='screen'
             )
@@ -216,17 +273,11 @@ def launch_setup(context, *args, **kwargs):
             name='states_plotter_v2',
             parameters=[{
                 'directorio_guardado':                   directorio_guardado,
-                't_final':                    T_FINAL,   # respaldo de seguridad
+                't_final':                    T_FINAL,   # varias vueltas: se guarda por tiempo
                 'n_robots_esperados':          N_ROBOTS,
                 'error_vs_estructura_virtual': True,
                 'angulo_v_formacion':          ANGLE_V,
                 'd_formacion':                D,
-                # Guarda al completar la trayectoria (antes de que
-                # gif_recorder mate este proceso con su apagado_automatico/pkill
-                # si termina antes de T_FINAL, que es lo normal).
-                'modo_parada':    'goal',
-                'topico_meta':   '/meta_final_alcanzada',
-                'retardo_parada':   1.0,
             }],
             output='screen'
         )
@@ -249,8 +300,8 @@ def launch_setup(context, *args, **kwargs):
                     'beta':           2.0,
                     'k1':             1.0,
                     'k2':             1.5,
-                    'vmax':           0.5,
-                    'wmax':           0.6,
+                    'vmax':           1.0,   # era 0.5 — la formación avanza más rápido
+                    'wmax':           1.0,   # era 0.6
                     'd_seguro':         0.35,
                     'd_influencia':    0.60,
                 }],
@@ -297,8 +348,10 @@ def generate_launch_description():
                     'angulo_v':     ANGLE_V,
                     'd':           D,
                     'waypoints':   WAYPOINTS,
-                    'v_max':       0.25,
+                    'v_max':       0.5,   # era 0.25 — recorre el mosaico más rápido
                     'retardo_inicio': START_DELAY,
+                    'en_bucle':     True,
+                    'wp_arranque':  WP_ARRANQUE,
                 }],
                 output='screen',
             )

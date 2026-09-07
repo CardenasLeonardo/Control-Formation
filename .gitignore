@@ -5,6 +5,19 @@ documentacion/
 ws3/build/
 ws3/install/
 ws3/log/
+log/
+
+# Bytecode de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Figuras y salidas de simulación (se regeneran corriendo los launches)
+ws3/figuras/
+ws3/figures_pva/
 
 # Configuración local de Claude Code
 .claude/
+
+# Sistema
+.DS_Store

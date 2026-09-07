@@ -3,9 +3,12 @@
 
     <!-- Argumento para multi-robot -->
     <xacro:arg name="namespace" default="robot0"/>
-    
+
     <!-- Convertir el argumento a una propiedad para poder usarla en archivos incluidos -->
     <xacro:property name="namespace" value="$(arg namespace)"/>
+
+    <!-- Marca de líder: pinta el robot de verde (ver robot_core.xacro) -->
+    <xacro:arg name="es_lider" default="false"/>
 
     <!-- Núcleo físico del robot (no necesita namespace) -->
     <xacro:include filename="robot_core.xacro"/>

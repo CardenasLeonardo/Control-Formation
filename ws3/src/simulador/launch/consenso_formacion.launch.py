@@ -17,6 +17,18 @@ from ament_index_python.packages import get_package_share_directory
 LEADER_X = 0.0
 LEADER_Y = 0.0
 
+# Cámara por vueltas (camera_lap_switch): un modo de encuadre por vuelta del
+# líder al mosaico, cambiando con cada cierre de circuito
+# (evento /robot0/meta_final_alcanzada). Guion:
+#   vuelta 1: SIGUIENDO al grupo (isométrica orbitándolo)
+#   vuelta 2: AÉREA FIJA (encuadra todo el circuito)
+#   vuelta 3+: SIGUIENDO al grupo otra vez
+# Poner en False para volver a la cenital fija de siempre.
+LAP_SWITCH_CAMERA = True
+
+# Centro del encuadre aéreo (normalmente el centro del mosaico 3x3).
+MOSAICO_CENTRO = (0.0, 0.0)
+
 
 def compute_initial_positions(n, id_lider, angulo_v, d):
     """
@@ -78,6 +90,9 @@ def launch_setup(context, *args, **kwargs):
     camera_sdf = os.path.join(
         get_package_share_directory('simulador'), 'models', 'overhead_camera.sdf'
     )
+    iso_camera_sdf = os.path.join(
+        get_package_share_directory('simulador'), 'models', 'isometric_camera.sdf'
+    )
 
     # Encuadre de cámara: bounding box de las posiciones de spawn + la ruta del líder
     wp_pairs = [(waypoints[i], waypoints[i + 1]) for i in range(0, len(waypoints), 2)]
@@ -95,7 +110,7 @@ def launch_setup(context, *args, **kwargs):
         )
     )
 
-    if grabar_gif:
+    if grabar_gif and not LAP_SWITCH_CAMERA:
         actions.append(TimerAction(period=2.0, actions=[
             Node(
                 package='gazebo_ros',
@@ -110,6 +125,26 @@ def launch_setup(context, *args, **kwargs):
             )
         ]))
 
+    if grabar_gif and LAP_SWITCH_CAMERA:
+        # Cámara isométrica: 1a vuelta en modo orbital (sigue al grupo), así
+        # que se spawnea ya en una pose isométrica cercana; camera_lap_switch
+        # la controla desde ahí y la sube a la vista aérea fija al cerrar la
+        # primera vuelta.
+        mcx, mcy = MOSAICO_CENTRO
+        actions.append(TimerAction(period=2.0, actions=[
+            Node(
+                package='gazebo_ros',
+                executable='spawn_entity.py',
+                arguments=[
+                    '-file', iso_camera_sdf,
+                    '-entity', 'isometric_camera',
+                    '-x', str(mcx + 3.9), '-y', str(mcy + 3.9), '-z', '4.0',
+                    '-R', '0.0', '-P', '0.5236', '-Y', '-2.356194',
+                ],
+                output='screen'
+            )
+        ]))
+
     # Staggered: robot i arranca en t = 3 + i*1.5 s
     for i in range(n):
         ns    = f'robot{i}'
@@ -118,7 +153,12 @@ def launch_setup(context, *args, **kwargs):
 
         rsp_node = IncludeLaunchDescription(
             PythonLaunchDescriptionSource(rsp_launch),
-            launch_arguments={'namespace': ns, 'use_sim_time': 'false'}.items()
+            launch_arguments={
+                'namespace': ns,
+                'use_sim_time': 'false',
+                # El líder se pinta de verde para distinguirlo de la formación.
+                'es_lider': 'true' if ns == id_lider else 'false',
+            }.items()
         )
 
         spawn_node = Node(
@@ -141,8 +181,10 @@ def launch_setup(context, *args, **kwargs):
                 namespace=ns,
                 parameters=[{
                     'waypoints': waypoints,
-                    'vmax': 0.25,
-                    'wmax': 0.5,
+                    'vmax': 0.5,   # era 0.25 — la formación avanza más rápido
+                    'wmax': 0.8,   # era 0.5
+                    'tol_waypoint': 0.4,   # antes 2.0: el líder cortaba las esquinas
+                    'wp_arranque': 1,      # el (0,0) inicial solo se recorre una vez
                 }],
                 output='screen'
             )
@@ -155,14 +197,19 @@ def launch_setup(context, *args, **kwargs):
                 parameters=[{
                     'tipo_consenso': 'formacion',
                     'id_lider':      id_lider,
+                    # Estrategia previa: la referencia de la V es el líder
+                    # físico real (no hay vs_node en este launch, así que sin
+                    # esto los seguidores nunca reciben /estructura_virtual
+                    # y se quedan quietos).
+                    'usar_lider_fisico': True,
                     'n_robots':       n,
                     'angulo_v':        angulo_v,
                     'd':              d,
                     'beta':           2.0,
                     'k1':             1.0,
                     'k2':             1.5,
-                    'vmax':           0.8,
-                    'wmax':           0.8,
+                    'vmax':           1.0,   # era 0.8 — para seguir el ritmo del líder
+                    'wmax':           1.0,   # era 0.8
                     # PVA solo como saturación (sin evasión por LiDAR),
                     # como en el nodo de formación original
                     'd_seguro':         0.0,
@@ -204,17 +251,16 @@ def launch_setup(context, *args, **kwargs):
                 'id_lider_formacion':  id_lider,
                 'angulo_v_formacion':    angulo_v,
                 'd_formacion':          d,
-                # Guarda al completar el bucle (antes de que gif_recorder mate
-                # este proceso con su apagado_automatico/pkill al terminar antes).
-                'modo_parada':    'goal',
-                'topico_meta':   f'/{id_lider}/meta_final_alcanzada',
-                'retardo_parada':   1.0,
+                # Con la cámara por vueltas el líder da varias vueltas; se
+                # guarda por t_final, no al primer cierre de circuito.
             }],
             output='screen'
         )
     ]))
 
     if grabar_gif:
+        gif_topico = ('/isometric_camera/image_raw' if LAP_SWITCH_CAMERA
+                      else '/overhead_camera/image_raw')
         actions.append(TimerAction(period=late_delay, actions=[
             Node(
                 package='simulador',
@@ -222,16 +268,51 @@ def launch_setup(context, *args, **kwargs):
                 name='gif_recorder',
                 parameters=[{
                     'directorio_guardado':      directorio_guardado,
+                    'topico_imagen': gif_topico,
                     't_final':       t_final,   # respaldo de seguridad
                     'fps':           gif_fps,
                     'gif_name':      'formacion.gif',
-                    # Cierra al completar el bucle (navigate_waypoints_pva
-                    # publica esto al llegar al último waypoint), no por
-                    # tiempo fijo — mismo criterio que vs_formacion*.
-                    'modo_parada':     'goal',
-                    'topico_meta':    f'/{id_lider}/meta_final_alcanzada',
-                    'retardo_parada':    2.0,
+                    # Con la cámara por vueltas el líder da varias vueltas
+                    # (evento en cada cierre); se corta por t_final, no por
+                    # el primer 'goal'.
                     'apagado_automatico': True,
+                }],
+                output='screen'
+            )
+        ]))
+
+    if grabar_gif and LAP_SWITCH_CAMERA:
+        topicos_odom = [f'/robot{i}/odom' for i in range(n)]
+        mcx, mcy = MOSAICO_CENTRO
+        actions.append(TimerAction(period=late_delay, actions=[
+            Node(
+                package='simulador',
+                executable='camera_lap_switch',
+                name='camera_lap_switch',
+                parameters=[{
+                    'nombre_entidad':  'isometric_camera',
+                    'topicos_odom':    topicos_odom,
+                    'tasa_actualizacion': 30.0,
+                    # El líder publica esto cada vez que cierra el circuito;
+                    # camera_lap_switch avanza un modo en la lista con cada uno.
+                    'topico_evento':   f'/{id_lider}/meta_final_alcanzada',
+                    # Sigue al líder (1er tópico de odom) en vez del centroide:
+                    # en formación V el líder va por delante y con el centroide
+                    # quedaba hacia el borde del cuadro.
+                    'objetivo_orbital': 'primero',
+                    # Guion: vuelta 1 seguidora, vuelta 2 aérea, vuelta 3+
+                    # seguidora otra vez.
+                    'modos_por_vuelta': ['orbital', 'aerea', 'orbital'],
+                    # Modo aérea fija (sobre el centro del mosaico).
+                    'centro_x':        float(mcx),
+                    'centro_y':        float(mcy),
+                    'altura_aerea':    11.0,
+                    # Transición al cambiar de modo.
+                    'transicion':      4.0,
+                    # Modo seguimiento orbital, centrado en el líder.
+                    'radio_orbita':    5.5,
+                    'altura_orbita':   4.0,
+                    'grados_por_seg':  3.0,   # giro lento (~1 vuelta cada 2 min)
                 }],
                 output='screen'
             )
@@ -272,13 +353,19 @@ def generate_launch_description():
             default_value='1.0',
             description='Separación entre robots en el brazo de la V (m)'),
         DeclareLaunchArgument('waypoints',
-            # Loop simple (cuadrado 5x5 m) que cierra exactamente en el spawn
-            # del líder (LEADER_X, LEADER_Y) = (0.0, 0.0) — mismo criterio de
-            # inicio/cierre que vs_formacion / vs_formacion_noble.
-            default_value='0.0,0.0, 5.0,0.0, 5.0,5.0, 0.0,5.0, 0.0,0.0',
+            # Recorrido por las 8 celdas del mosaico 3x3 (mismas posiciones
+            # (-5,5)..(5,-5) del consenso promedio, sin el centro). idx 0 =
+            # (0,0) es el arranque (solo 1a vez, wp_arranque=1); idx 1..8 es
+            # el circuito perimetral antihorario que se repite en bucle:
+            #   arranque: (0,0)
+            #   circuito: (5,0) (5,5) (0,5) (-5,5) (-5,0) (-5,-5) (0,-5) (5,-5)
+            default_value=(
+                '0.0,0.0, 5.0,0.0, 5.0,5.0, 0.0,5.0, -5.0,5.0, '
+                '-5.0,0.0, -5.0,-5.0, 0.0,-5.0, 5.0,-5.0'
+            ),
             description='Waypoints del líder: x0,y0,x1,y1,... (navegación punto a punto, no spline)'),
         DeclareLaunchArgument('t_final',
-            default_value='120.0',
+            default_value='540.0',
             description='Duración de la simulación (s)'),
         DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/formacion',

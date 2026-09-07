@@ -108,6 +108,11 @@ class VirtualStructureNode(Node):
                                                3.0, 0.0])
         self.declare_parameter('v_max',       0.25)
         self.declare_parameter('retardo_inicio', 12.0)
+        # Bucle: al cerrar la trayectoria, reinicia desde 'wp_arranque' en
+        # vez de detenerse — cada cierre publica 'meta_final_alcanzada'
+        # (antes solo se publicaba una vez, al llegar al final).
+        self.declare_parameter('en_bucle',      False)
+        self.declare_parameter('wp_arranque',   0)
 
         self.n           = self.get_parameter('n_robots').value
         self.av          = self.get_parameter('angulo_v').value
@@ -120,6 +125,8 @@ class VirtualStructureNode(Node):
         self.tray = TrayectoriaVS(
             waypoints = self.waypoints,
             v_max     = self.get_parameter('v_max').value,
+            en_bucle   = bool(self.get_parameter('en_bucle').value),
+            wp_arranque = int(self.get_parameter('wp_arranque').value),
         )
 
         self._spawn_queue      = self._build_spawn_queue()
@@ -255,6 +262,11 @@ class VirtualStructureNode(Node):
             self._done_published = True
             self.done_pub.publish(Bool(data=True))
             self.get_logger().info('Trayectoria de la estructura virtual completada')
+        elif self.tray.vuelta_completada:
+            # Modo bucle: se publica en CADA cierre de vuelta (no solo una
+            # vez), para que camera_lap_switch pueda cambiar de modo.
+            self.done_pub.publish(Bool(data=True))
+            self.get_logger().info('Vuelta de la estructura virtual completada')
 
 
 def main(args=None):

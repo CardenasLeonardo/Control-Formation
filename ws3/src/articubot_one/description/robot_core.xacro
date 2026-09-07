@@ -7,6 +7,13 @@
     <xacro:arg name="namespace" default="robot0"/>
     <xacro:property name="namespace" value="$(arg namespace)"/>
 
+    <!-- Si es_lider=true, el chasis y las ruedas van en verde para
+         distinguir al líder del resto de la formación (gris).
+         Nota: $(arg es_lider) se evalúa como booleano de Python (True/False)
+         dentro de ${...}, así que se compara contra True, no contra 'true'. -->
+    <xacro:arg name="es_lider" default="false"/>
+    <xacro:property name="es_lider" value="$(arg es_lider)"/>
+
     <material name="white">
         <color rgba="1 1 1 1"/>
     </material>
@@ -26,6 +33,32 @@
     <material name="red">
     <color rgba="1 0 0 1"/>
     </material>
+
+    <material name="gray">
+        <color rgba="0.5 0.5 0.5 1"/>
+    </material>
+
+    <material name="dark_gray">
+        <color rgba="0.25 0.25 0.25 1"/>
+    </material>
+
+    <material name="green">
+        <color rgba="0.15 0.65 0.15 1"/>
+    </material>
+
+    <material name="dark_green">
+        <color rgba="0.05 0.35 0.05 1"/>
+    </material>
+
+    <!-- Materiales efectivos del chasis y las ruedas según es_lider -->
+    <xacro:property name="mat_chasis"
+        value="${'green' if es_lider else 'gray'}"/>
+    <xacro:property name="mat_ruedas"
+        value="${'dark_green' if es_lider else 'dark_gray'}"/>
+    <xacro:property name="gz_chasis"
+        value="${'Gazebo/Green' if es_lider else 'Gazebo/Gray'}"/>
+    <xacro:property name="gz_ruedas"
+        value="${'Gazebo/DarkGreen' if es_lider else 'Gazebo/DarkGrey'}"/>
     <!--BASE LINK-->
 
     <link name="${namespace}/base_link">
@@ -58,7 +91,7 @@
             <geometry>
                 <box size="0.3 0.3 0.15"/>
             </geometry>
-            <material name="white"/>
+            <material name="${mat_chasis}"/>
         </visual>
         <collision>
             <origin xyz="0.15 0 0.075" rpy="0 0 0"/>
@@ -73,7 +106,7 @@
     </link>
 
     <gazebo reference="${namespace}/chassis">
-        <material>Gazebo/White</material>
+        <material>${gz_chasis}</material>
     </gazebo>
 
     <!-- LEFT WHEEL -->
@@ -90,7 +123,7 @@
             <geometry>
                 <cylinder length="0.04" radius="0.05" />
             </geometry>
-            <material name="blue"/>
+            <material name="${mat_ruedas}"/>
         </visual>
         <collision>
             <geometry>
@@ -102,9 +135,9 @@
             <origin xyz="0 0 0" rpy="0 0 0"/>
         </xacro:inertial_cylinder>
     </link>
-    
+
     <gazebo reference="${namespace}/left_wheel">
-        <material>Gazebo/Blue</material>
+        <material>${gz_ruedas}</material>
     </gazebo>
 
     <!-- RIGHT WHEEL -->
@@ -121,7 +154,7 @@
             <geometry>
                 <cylinder length="0.04" radius="0.05" />
             </geometry>
-            <material name="blue"/>
+            <material name="${mat_ruedas}"/>
         </visual>
         <collision>
             <geometry>
@@ -135,7 +168,7 @@
     </link>
 
     <gazebo reference="${namespace}/right_wheel">
-        <material>Gazebo/Blue</material>
+        <material>${gz_ruedas}</material>
     </gazebo>
     
     <!-- CASTER WHEEL -->

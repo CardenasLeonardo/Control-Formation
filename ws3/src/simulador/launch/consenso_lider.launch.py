@@ -18,6 +18,18 @@ RECORD_GIF    = True
 CAMERA_HEIGHT = 9.0   # estándar del proyecto — "más cerca, robots se ven más grandes"
 GIF_FPS       = 10.0
 
+# Cámara por vueltas (camera_lap_switch): un modo de encuadre por vuelta del
+# líder al mosaico, cambiando con cada cierre de circuito
+# (evento /robot0/meta_final_alcanzada). Guion actual:
+#   vuelta 1: SIGUIENDO al grupo (isométrica orbitándolo)
+#   vuelta 2: AÉREA FIJA (encuadra todo el circuito)
+#   vuelta 3+: SIGUIENDO al grupo otra vez
+# Poner en False para volver a la cenital fija de siempre.
+LAP_SWITCH_CAMERA = True
+
+# Centro del encuadre aéreo de la fase 1 (normalmente el centro del mosaico).
+MOSAICO_CENTRO = (0.0, 0.0)
+
 
 def launch_setup(context, *args, **kwargs):
 
@@ -41,6 +53,9 @@ def launch_setup(context, *args, **kwargs):
     )
     camera_sdf = os.path.join(
         get_package_share_directory('simulador'), 'models', 'overhead_camera.sdf'
+    )
+    iso_camera_sdf = os.path.join(
+        get_package_share_directory('simulador'), 'models', 'isometric_camera.sdf'
     )
 
     # Escenario común a todas las experimentaciones (consenso_lider,
@@ -85,7 +100,7 @@ def launch_setup(context, *args, **kwargs):
         )
     )
 
-    if RECORD_GIF:
+    if RECORD_GIF and not LAP_SWITCH_CAMERA:
         actions.append(TimerAction(period=2.0, actions=[
             Node(
                 package='gazebo_ros',
@@ -100,6 +115,26 @@ def launch_setup(context, *args, **kwargs):
             )
         ]))
 
+    if RECORD_GIF and LAP_SWITCH_CAMERA:
+        # Cámara isométrica: 1a vuelta en modo orbital (sigue al grupo), así
+        # que se spawnea ya en una pose isométrica cercana; camera_lap_switch
+        # la controla desde ahí y la sube a la vista aérea fija al cerrar la
+        # primera vuelta.
+        mcx, mcy = MOSAICO_CENTRO
+        actions.append(TimerAction(period=2.0, actions=[
+            Node(
+                package='gazebo_ros',
+                executable='spawn_entity.py',
+                arguments=[
+                    '-file', iso_camera_sdf,
+                    '-entity', 'isometric_camera',
+                    '-x', str(mcx + 2.83), '-y', str(mcy + 2.83), '-z', '3.0',
+                    '-R', '0.0', '-P', '0.5236', '-Y', '-2.356194',
+                ],
+                output='screen'
+            )
+        ]))
+
     # Staggered: robot i spawns at t = 3 + i*1.5 s
     for i in range(n):
         ns    = f'robot{i}'
@@ -108,7 +143,12 @@ def launch_setup(context, *args, **kwargs):
 
         rsp_node = IncludeLaunchDescription(
             PythonLaunchDescriptionSource(rsp_launch),
-            launch_arguments={'namespace': ns, 'use_sim_time': 'false'}.items()
+            launch_arguments={
+                'namespace': ns,
+                'use_sim_time': 'false',
+                # El líder se pinta de verde para distinguirlo de la formación.
+                'es_lider': 'true' if ns == id_lider else 'false',
+            }.items()
         )
 
         spawn_node = Node(
@@ -133,8 +173,10 @@ def launch_setup(context, *args, **kwargs):
                 namespace=ns,
                 parameters=[{
                     'waypoints': waypoints,
-                    'vmax': 0.25,
-                    'wmax': 0.5,
+                    'vmax': 0.5,   # era 0.25 — la formación avanza más rápido
+                    'wmax': 0.8,   # era 0.5
+                    'tol_waypoint': 0.4,   # antes 2.0: el líder cortaba las esquinas
+                    'wp_arranque': 1,      # el (0,0) inicial solo se recorre una vez
                 }],
                 output='screen'
             )
@@ -150,8 +192,8 @@ def launch_setup(context, *args, **kwargs):
                     'k_lider':       2.0,
                     'k1':             1.0,
                     'k2':             1.5,
-                    'vmax':           0.8,
-                    'wmax':           0.8,
+                    'vmax':           1.0,   # era 0.8 — para seguir el ritmo del líder
+                    'wmax':           1.0,   # era 0.8
                 }],
                 output='screen'
             )
@@ -195,6 +237,8 @@ def launch_setup(context, *args, **kwargs):
     ]))
 
     if RECORD_GIF:
+        gif_topico = ('/isometric_camera/image_raw' if LAP_SWITCH_CAMERA
+                      else '/overhead_camera/image_raw')
         actions.append(TimerAction(period=late_delay, actions=[
             Node(
                 package='simulador',
@@ -202,10 +246,44 @@ def launch_setup(context, *args, **kwargs):
                 name='gif_recorder',
                 parameters=[{
                     'directorio_guardado':      directorio_guardado,
+                    'topico_imagen': gif_topico,
                     'gif_name':      'consenso_lider.gif',
                     'fps':           GIF_FPS,
                     't_final':       t_final,
                     'apagado_automatico': True,
+                }],
+                output='screen'
+            )
+        ]))
+
+    if RECORD_GIF and LAP_SWITCH_CAMERA:
+        topicos_odom = [f'/robot{i}/odom' for i in range(n)]
+        mcx, mcy = MOSAICO_CENTRO
+        actions.append(TimerAction(period=late_delay, actions=[
+            Node(
+                package='simulador',
+                executable='camera_lap_switch',
+                name='camera_lap_switch',
+                parameters=[{
+                    'nombre_entidad':  'isometric_camera',
+                    'topicos_odom':    topicos_odom,
+                    'tasa_actualizacion': 30.0,   # movimiento fluido a 24 fps de captura
+                    # El líder publica esto cada vez que cierra el circuito;
+                    # camera_lap_switch avanza un modo en la lista con cada uno.
+                    'topico_evento':   f'/{id_lider}/meta_final_alcanzada',
+                    # Guion: vuelta 1 seguidora, vuelta 2 aérea, vuelta 3+
+                    # seguidora otra vez.
+                    'modos_por_vuelta': ['orbital', 'aerea', 'orbital'],
+                    # Modo aérea fija (sobre el centro del mosaico).
+                    'centro_x':        float(mcx),
+                    'centro_y':        float(mcy),
+                    'altura_aerea':    11.0,
+                    # Transición al cambiar de modo.
+                    'transicion':      4.0,
+                    # Modo seguimiento orbital del grupo (bien cerca).
+                    'radio_orbita':    4.0,
+                    'altura_orbita':   3.0,
+                    'grados_por_seg':  3.0,   # giro lento (~1 vuelta cada 2 min)
                 }],
                 output='screen'
             )
@@ -246,13 +324,28 @@ def generate_launch_description():
             default_value='1.0',
             description='Separación entre robots en el brazo de la V (m)'),
         DeclareLaunchArgument('waypoints',
-            # Mismo cuadrado 5x5m que consenso_formacion.launch.py y
-            # vs_formacion.launch.py: escenario común para las cuatro
-            # experimentaciones.
-            default_value='0.0,0.0,5.0,0.0,5.0,5.0,0.0,5.0,0.0,0.0',
+            # Recorrido por las 8 celdas del mosaico 3x3 del experimento de
+            # consenso promedio (mismas posiciones (-5,5)..(5,-5), sin el
+            # centro). Arranca en el origen yendo hacia +X (idx 0) y de ahí
+            # sube; el resto (idx 1..8) es el circuito perimetral antihorario
+            # que se repite en bucle. Con wp_arranque=1, tras cerrar la 1a
+            # vuelta el ciclo va de (5,-5) directo a (5,0) sin volver a (0,0):
+            #   arranque: (0,0)
+            #   circuito: (5,0) (5,5) (0,5) (-5,5) (-5,0) (-5,-5) (0,-5) (5,-5)
+            default_value=(
+                '0.0,0.0,'
+                '5.0,0.0,'
+                '5.0,5.0,'
+                '0.0,5.0,'
+                '-5.0,5.0,'
+                '-5.0,0.0,'
+                '-5.0,-5.0,'
+                '0.0,-5.0,'
+                '5.0,-5.0'
+            ),
             description='Waypoints del líder: x0,y0,x1,y1,...'),
         DeclareLaunchArgument('t_final',
-            default_value='90.0',
+            default_value='540.0',
             description='Duración de la simulación (s)'),
         DeclareLaunchArgument('directorio_guardado',
             default_value='figuras/consenso_lider',

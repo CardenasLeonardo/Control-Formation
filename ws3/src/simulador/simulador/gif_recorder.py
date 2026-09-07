@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import threading
 import time
@@ -98,17 +99,31 @@ class GifRecorder(Node):
         now = time.time() - self.start_time
         if now - self._last_capture < self._min_period:
             return
-        self._last_capture = now
+
+        # Sincronización con pva_plotter: el índice de frame SIEMPRE
+        # corresponde a idx/fps segundos de tiempo real transcurrido.
+        # Si este callback se atrasó (Gazebo bajo carga) y se saltó
+        # uno o más períodos, se rellenan repitiendo el último frame
+        # ya guardado, para que frame-i de cámara y frame-i del PVA
+        # sigan representando el mismo instante — sin esto, el GIF
+        # combinado se desincroniza cada vez más con el tiempo.
+        huecos = int((now - self._last_capture) / self._min_period) - 1
+        self._last_capture += self._min_period * (huecos + 1)
 
         if self.guardar_frames:
             frame_bgr = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
             with self._lock:
-                idx = self._frame_count
-                self._frame_count += 1
+                idx_base = self._frame_count
+                self._frame_count += huecos + 1
             cv2.imwrite(
-                os.path.join(self.frames_dir, f"{self.prefijo_frame}-{idx}.png"),
+                os.path.join(self.frames_dir, f"{self.prefijo_frame}-{idx_base}.png"),
                 frame_bgr
             )
+            if huecos > 0:
+                origen = os.path.join(self.frames_dir, f"{self.prefijo_frame}-{idx_base}.png")
+                for h in range(1, huecos + 1):
+                    destino = os.path.join(self.frames_dir, f"{self.prefijo_frame}-{idx_base + h}.png")
+                    shutil.copyfile(origen, destino)
         else:
             frame_rgb = self.bridge.imgmsg_to_cv2(msg, desired_encoding='rgb8')
             with self._lock:
@@ -181,7 +196,8 @@ class GifRecorder(Node):
             'pkill -9 -f sphere_demo; pkill -9 -f vs_node; '
             'pkill -9 -f "simulador/lib/simulador/aire"; '
             'pkill -9 -f states_plotter; pkill -9 -f pva_plotter; '
-            'pkill -9 -f camera_zoom; '
+            'pkill -9 -f camera_zoom; pkill -9 -f camera_cine; '
+            'pkill -9 -f camera_orbit; pkill -9 -f camera_lap_switch; '
             'pkill -9 -f gif_recorder',
             shell=True
         )
