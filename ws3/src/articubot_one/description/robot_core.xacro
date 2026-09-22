@@ -7,12 +7,19 @@
     <xacro:arg name="namespace" default="robot0"/>
     <xacro:property name="namespace" value="$(arg namespace)"/>
 
-    <!-- Si es_lider=true, el chasis y las ruedas van en verde para
-         distinguir al líder del resto de la formación (gris).
-         Nota: $(arg es_lider) se evalúa como booleano de Python (True/False)
-         dentro de ${...}, así que se compara contra True, no contra 'true'. -->
+    <!-- Color del robot:
+         - color_robot="" (default) -> usa la lógica es_lider de siempre
+           (verde si líder, gris si no).
+         - color_robot="rojo|verde|azul|naranja|morado|amarillo|gris|verde_lider"
+           -> pinta chasis y ruedas con esa pareja de tonos (chasis claro,
+           ruedas oscuras del mismo matiz). Sirve para distinguir cada
+           robot de la formación en el GIF.
+         Nota: $(arg es_lider) se evalúa como booleano de Python dentro de
+         ${...}, se compara contra True. -->
     <xacro:arg name="es_lider" default="false"/>
     <xacro:property name="es_lider" value="$(arg es_lider)"/>
+    <xacro:arg name="color_robot" default=""/>
+    <xacro:property name="color_robot" value="$(arg color_robot)"/>
 
     <material name="white">
         <color rgba="1 1 1 1"/>
@@ -50,15 +57,43 @@
         <color rgba="0.05 0.35 0.05 1"/>
     </material>
 
-    <!-- Materiales efectivos del chasis y las ruedas según es_lider -->
-    <xacro:property name="mat_chasis"
-        value="${'green' if es_lider else 'gray'}"/>
-    <xacro:property name="mat_ruedas"
-        value="${'dark_green' if es_lider else 'dark_gray'}"/>
-    <xacro:property name="gz_chasis"
-        value="${'Gazebo/Green' if es_lider else 'Gazebo/Gray'}"/>
-    <xacro:property name="gz_ruedas"
-        value="${'Gazebo/DarkGreen' if es_lider else 'Gazebo/DarkGrey'}"/>
+    <!-- Materiales URDF por color (para RViz; Gazebo usa el <script> de más
+         abajo). Chasis = tono claro, ruedas = tono oscuro. -->
+    <material name="chasis_rojo">     <color rgba="0.85 0.15 0.15 1"/> </material>
+    <material name="ruedas_rojo">     <color rgba="0.45 0.05 0.05 1"/> </material>
+    <material name="chasis_azul">     <color rgba="0.20 0.40 0.85 1"/> </material>
+    <material name="ruedas_azul">     <color rgba="0.08 0.16 0.45 1"/> </material>
+    <material name="chasis_naranja">  <color rgba="0.95 0.55 0.10 1"/> </material>
+    <material name="ruedas_naranja">  <color rgba="0.50 0.28 0.03 1"/> </material>
+    <material name="chasis_morado">   <color rgba="0.55 0.25 0.75 1"/> </material>
+    <material name="ruedas_morado">   <color rgba="0.28 0.10 0.40 1"/> </material>
+    <material name="chasis_amarillo"> <color rgba="0.92 0.82 0.15 1"/> </material>
+    <material name="ruedas_amarillo"> <color rgba="0.48 0.42 0.05 1"/> </material>
+    <material name="chasis_verde">    <color rgba="0.15 0.65 0.15 1"/> </material>
+    <material name="ruedas_verde">    <color rgba="0.05 0.35 0.05 1"/> </material>
+
+    <!-- Tabla color -> "mat_chasis mat_ruedas gz_chasis gz_ruedas".
+         Los gz_* son scripts de la paleta estándar de Gazebo 11 — la ÚNICA
+         forma fiable de que Gazebo Classic pinte un color (los <material>
+         inline sin <script> salen blancos, y el rgba del <visual> URDF se
+         ignora en Gazebo). Ruedas en Gazebo/FlatBlack para todos. -->
+    <xacro:property name="_paleta" value="${dict(
+        rojo='chasis_rojo ruedas_rojo Gazebo/Red Gazebo/FlatBlack',
+        azul='chasis_azul ruedas_azul Gazebo/Blue Gazebo/FlatBlack',
+        naranja='chasis_naranja ruedas_naranja Gazebo/Orange Gazebo/FlatBlack',
+        morado='chasis_morado ruedas_morado Gazebo/Purple Gazebo/FlatBlack',
+        amarillo='chasis_amarillo ruedas_amarillo Gazebo/Yellow Gazebo/FlatBlack',
+        verde='chasis_verde ruedas_verde Gazebo/Green Gazebo/DarkGrey',
+        verde_lider='chasis_verde ruedas_verde Gazebo/Green Gazebo/DarkGrey',
+        gris='gray dark_gray Gazebo/Gray Gazebo/DarkGrey')}"/>
+    <xacro:property name="_def_lider" value="${'verde' if es_lider else 'gris'}"/>
+    <xacro:property name="_key" value="${color_robot if color_robot in _paleta else _def_lider}"/>
+    <xacro:property name="_c" value="${_paleta[_key].split()}"/>
+
+    <xacro:property name="mat_chasis" value="${_c[0]}"/>
+    <xacro:property name="mat_ruedas" value="${_c[1]}"/>
+    <xacro:property name="gz_chasis"  value="${_c[2]}"/>
+    <xacro:property name="gz_ruedas"  value="${_c[3]}"/>
     <!--BASE LINK-->
 
     <link name="${namespace}/base_link">
@@ -109,6 +144,7 @@
         <material>${gz_chasis}</material>
     </gazebo>
 
+
     <!-- LEFT WHEEL -->
 
     <joint name="${namespace}/left_wheel_joint" type="continuous">
@@ -140,6 +176,7 @@
         <material>${gz_ruedas}</material>
     </gazebo>
 
+
     <!-- RIGHT WHEEL -->
 
     <joint name="${namespace}/right_wheel_joint" type="continuous">
@@ -170,6 +207,7 @@
     <gazebo reference="${namespace}/right_wheel">
         <material>${gz_ruedas}</material>
     </gazebo>
+
     
     <!-- CASTER WHEEL -->
 

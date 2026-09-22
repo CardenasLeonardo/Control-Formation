@@ -1,4 +1,6 @@
 import os
+import shutil
+import subprocess
 import threading
 import time
 
@@ -48,6 +50,8 @@ class GifCombiner(Node):
         self.declare_parameter('topico_meta',  '')
         self.declare_parameter('retardo_parada',  1.0)      # DEBE ser < retardo_parada de gif_recorder
         self.declare_parameter('t_final',     90.0)
+        self.declare_parameter('generar_video', True)
+        self.declare_parameter('video_name',    '')   # '' = mismo nombre que gif_name
 
         directorio_guardado = self.get_parameter('directorio_guardado').value or 'figuras/gif_combiner'
         self.directorio_guardado = directorio_guardado
@@ -64,6 +68,9 @@ class GifCombiner(Node):
         self.gif_name       = str(self.get_parameter('gif_name').value)
         self.fps             = float(self.get_parameter('fps').value)
         self.gif_max_frames  = int(self.get_parameter('gif_max_frames').value)
+        self.generar_video   = bool(self.get_parameter('generar_video').value)
+        video_name_param     = str(self.get_parameter('video_name').value)
+        self.video_name = video_name_param or (os.path.splitext(self.gif_name)[0] + '.mp4')
 
         self.modo_parada  = str(self.get_parameter('modo_parada').value)
         self.topico_meta = str(self.get_parameter('topico_meta').value)
@@ -159,6 +166,42 @@ class GifCombiner(Node):
             f"GIF combinado guardado: {path} "
             f"({len(frames)} frames, cámara={n_cam} pva={n_pva})"
         )
+
+        if self.generar_video:
+            self._build_video(list(indices))
+
+    def _build_video(self, indices):
+        """Arma un .mp4 (H.264) desde el MISMO GIF combinado recién
+        guardado -- más simple que reconstruir el concat frame a frame
+        (ya están unidos), y evita reabrir los PNG individuales."""
+        if shutil.which('ffmpeg') is None:
+            self.get_logger().warn(
+                "generar_video=True pero 'ffmpeg' no está en PATH — se omite el .mp4"
+            )
+            return
+
+        gif_path = os.path.join(self.gifs_dir, self.gif_name)
+        video_path = os.path.join(self.gifs_dir, self.video_name)
+        cmd = [
+            'ffmpeg', '-y', '-i', gif_path,
+            '-pix_fmt', 'yuv420p',
+            '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+            '-movflags', 'faststart',
+            video_path,
+        ]
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            if result.returncode == 0:
+                self.get_logger().info(f"Video combinado guardado: {video_path}")
+            else:
+                self.get_logger().error(
+                    f"ffmpeg terminó con error ({result.returncode}): "
+                    f"{result.stderr[-500:]}"
+                )
+        except subprocess.TimeoutExpired:
+            self.get_logger().error("ffmpeg no terminó a tiempo (120s) — se omite el .mp4")
+        except OSError as e:
+            self.get_logger().error(f"No se pudo ejecutar ffmpeg: {e!r}")
 
     @staticmethod
     def _resize_to_height(img, h):

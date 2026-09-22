@@ -10,11 +10,18 @@ S_L = -1
 class DeadlockV2:
 
     def __init__(self, umbral_velocidad=0.005, tol_distancia=0.20,
-                 margen_v_z=0.05, salida_habilitada=False, pva=None):
+                 margen_v_z=0.05, margen_direccion=0.0,
+                 salida_habilitada=False, pva=None):
 
         self.umbral_velocidad = umbral_velocidad
         self.tol_distancia    = tol_distancia
         self.margen_v_z   = margen_v_z
+        # Histéresis del criterio de salida por DIRECCIÓN LIBRE (ver
+        # direccion_libre() más abajo): cuánto margen algebraico exigir
+        # antes de aceptar que la dirección hacia la meta ya no está
+        # bloqueada por la restricción seguida, para evitar rebote justo
+        # al filo del semiplano.
+        self.margen_direccion  = margen_direccion
         self.salida_habilitada = salida_habilitada
         self.pva = pva
 
@@ -26,8 +33,9 @@ class DeadlockV2:
         self.selected_vertex     = None   # vértice aplicado
         self.other_vertex        = None   # el otro extremo de la arista
 
-        self.v_z      = 0.0   # V(z) actual
+        self.v_z      = 0.0   # V(z) actual (solo para ENTRADA y debug)
         self.v_block  = 0.0   # V(z) registrado al ENTRAR en deadlock
+        self.margen_meta = 0.0   # margen algebraico del criterio de salida
 
     # --------------------------------------------------
     # LYAPUNOV / función distancia 
@@ -46,8 +54,50 @@ class DeadlockV2:
 
     @staticmethod
     def select_direction(angulo_punto_minimo):
+        # Si el obstáculo más cercano está a la IZQUIERDA del robot
+        # (sin(ángulo) > 0, en el marco del robot con 0° = adelante),
+        # hay que girar en sentido HORARIO (S_R) para alejarse de él y
+        # empezar a bordearlo tangencialmente; si está a la DERECHA,
+        # se gira ANTIHORARIO (S_L). Antes estaba invertido: el robot
+        # giraba hacia el mismo lado donde estaba el obstáculo en vez
+        # de alejarse, lo que hacía que no siempre tomara el lado más
+        # obvio/corto al iniciar el bordeo.
+        return S_R if math.sin(angulo_punto_minimo) > 0.0 else S_L
 
-        return S_L if math.sin(angulo_punto_minimo) > 0.0 else S_R
+    # --------------------------------------------------
+    # DIRECCIÓN LIBRE HACIA LA META — criterio de salida
+    # --------------------------------------------------
+    #
+    # V(z) < V_block asume una meta ESTÁTICA (solo así V(z) decrece de
+    # forma monótona por construcción de Lyapunov). Con una meta que se
+    # mueve (el slot avanza con la estructura virtual) esa garantía no
+    # aplica: V(z) puede bajar solo porque la meta se acercó, no porque
+    # el robot haya progresado bordeando.
+    #
+    # build_constraints() ya mapea una lectura polar (d, ángulo) del
+    # LIDAR a una restricción de velocidad (A, B, C) = (cos ang,
+    # rp·sin ang, xi·ratio). La meta-slot, expresada también en polares
+    # respecto al robot (alpha = ángulo, ya calculado para la ley de
+    # control), tiene la MISMA forma angular — no como una restricción
+    # más del FVP (no tiene sentido frenar por estar cerca de la meta),
+    # sino como la DIRECCIÓN (A, B) que representaría "ir derecho a la
+    # meta" en el espacio de velocidades.
+    #
+    # El criterio: ¿esa dirección ya cae del lado permitido (<= C) de la
+    # restricción que el robot está siguiendo en el bordeo? Si sí, el
+    # obstáculo que lo bloqueaba ya no obstruye la línea directa a la
+    # meta — señal de salida honesta, geométrica, que no depende de una
+    # V_block congelada contra una meta vieja.
+    def direccion_libre(self, alpha, constraint):
+        if alpha is None or constraint is None or self.pva is None:
+            return False, 0.0
+
+        A, B, C = constraint
+        A_meta = math.cos(alpha)
+        B_meta = self.pva.rp * math.sin(alpha)
+
+        margen = C - (A * A_meta + B * B_meta)
+        return margen > self.margen_direccion, margen
 
     # --------------------------------------------------
     # VÉRTICE DE LA ARISTA SEGUIDA SOBRE EL PVA Fig. 8
@@ -91,6 +141,13 @@ class DeadlockV2:
 
         self.v_z = self.lyapunov(distancia, alpha)
 
+        # Restricción vigente ESTE tick (rayo de menor distancia) — se
+        # calcula una sola vez y se reutiliza tanto para el criterio de
+        # salida (necesita la restricción ACTUAL, no la del tick
+        # anterior) como para el bordeo más abajo.
+        cercano = self.pva.closest_ray(ranges) if self.pva else None
+        constraint_actual = cercano[2] if cercano is not None else None
+
         if not self.en_deadlock:
             # --- Detección de entrada (sección 5.2): u* ~ 0 sin haber
             # llegado a la meta.
@@ -101,7 +158,6 @@ class DeadlockV2:
                 self.en_deadlock = True
                 self.v_block     = self.v_z
 
-                cercano = self.pva.closest_ray(ranges) if self.pva else None
                 if cercano is not None:
                     _d, angulo, _c = cercano
                     self.selected_direction = self.select_direction(angulo)
@@ -109,12 +165,14 @@ class DeadlockV2:
                     self.selected_direction = S_R
 
         else:
-            # --- Salida (sección 5.2) V(z) < V_block — se encontró un
-            # punto del contorno más cercano a la meta que el bloqueo.
-            # Con margen de histéresis para efecto rebote.
+            # --- Salida: DIRECCIÓN LIBRE hacia la meta (ver
+            # direccion_libre más arriba) — reemplaza a V(z) < V_block,
+            # que solo es válido con meta estática. Con margen de
+            # histéresis para evitar rebote justo al filo del semiplano.
             if self.salida_habilitada:
                 near_goal = distancia is not None and distancia <= self.tol_distancia
-                if near_goal or (self.v_block - self.v_z) > self.margen_v_z:
+                libre, self.margen_meta = self.direccion_libre(alpha, constraint_actual)
+                if near_goal or libre:
                     self.en_deadlock = False
 
         if not self.en_deadlock:
@@ -127,7 +185,6 @@ class DeadlockV2:
         # --------------------------------------------------
         # BORDEO, la restricción seguida es el rayo de MENOR distancia.
         # --------------------------------------------------
-        cercano = self.pva.closest_ray(ranges) if self.pva else None
         if cercano is None:
             # Ningún obstáculo dentro de la zona de influencia: no hay
             # contorno que seguir — se aplica u_star tal cual.
@@ -136,7 +193,7 @@ class DeadlockV2:
             self.other_vertex        = None
             return u_star, True
 
-        _d, _angulo, constraint = cercano
+        constraint = constraint_actual
         self.selected_constraint = constraint
 
         # Vértice sobre el polígono ACOTADO: la arista de la restricción

@@ -63,11 +63,28 @@ class TrayectoriaVS:
         """Punto i-ésimo de la lista. 'en_anillo' indica si el segmento que
         se está evaluando ya pertenece al anillo cíclico (True) o todavía
         al tramo de arranque abierto (False) — solo importa en_bucle."""
-        n = self._n_pts
+        n  = self._n_pts
+        lo = self.wp_arranque
         if self.en_bucle and en_anillo:
             return self._punto_anillo(i)
-        # Tramo de arranque (o sin bucle en absoluto): reflexión en los
-        # extremos, como una curva abierta clásica.
+
+        # --- Tramo de arranque en modo bucle: C1 con el anillo ---
+        # El último segmento del arranque (seg = lo-1, tramo
+        # wps[lo-1] -> wps[lo]) debe LLEGAR a wps[lo] con la MISMA tangente
+        # con que el anillo SALE de wps[lo]; si no, la orientación del
+        # centroide da un salto de golpe la primera vez que cruza esa
+        # costura. La tangente de Catmull-Rom en wps[lo] depende solo del
+        # punto "después" de wps[lo]. Para el arranque ese punto es
+        # wps[lo+1]; se sustituye por el valor que iguala ambas tangentes:
+        #   p3 = wps[lo-1] + wps[lo+1] - wps[n-1]
+        # (wps[n-1] es el punto que precede a wps[lo] dentro del anillo).
+        if self.en_bucle and i == lo + 1 and lo >= 1:
+            a = self._pts[lo - 1]
+            b = self._pts[lo + 1] if lo + 1 < n else self._punto_anillo(lo + 1)
+            c = self._pts[n - 1]
+            return (a[0] + b[0] - c[0], a[1] + b[1] - c[1])
+
+        # Reflexión en los extremos, como una curva abierta clásica.
         if i < 0:
             p1, p2 = self._pts[0], self._pts[1]
             return (2*p1[0] - p2[0], 2*p1[1] - p2[1])

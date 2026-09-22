@@ -8,6 +8,21 @@ import rclpy
 from rclpy.node import Node
 
 import numpy as np
+
+# Ventana en vivo: forzar un backend interactivo ANTES de importar pyplot.
+# ros2 launch a veces arranca los nodos sin DISPLAY heredado — si lo hay en
+# el entorno del launch, se reinyecta; si de verdad no hay display (SSH sin
+# X), cae a Agg y solo se guarda el GIF, sin romper.
+import matplotlib
+if not os.environ.get('DISPLAY') and os.path.exists('/tmp/.X11-unix/X0'):
+    os.environ['DISPLAY'] = ':0'
+if os.environ.get('DISPLAY'):
+    for _bk in ('TkAgg', 'Qt5Agg', 'GTK3Agg'):
+        try:
+            matplotlib.use(_bk, force=True)
+            break
+        except Exception:
+            continue
 import matplotlib.pyplot as plt
 import imageio.v2 as imageio
 from std_msgs.msg import Bool
@@ -63,6 +78,12 @@ class PVAPlotter(Node):
         self.declare_parameter('gif_max_frames', 150)
         self.declare_parameter('gif_width',      480)
 
+        # Color por robot para el panel: lista "robot0:#RRGGBB,robot1:#..."
+        # o "robot0:rojo,robot1:azul,..." con nombres de la paleta pastel.
+        # El color pinta el FONDO del título de cada panel (el borde del
+        # panel sigue indicando deadlock: naranja/verde).
+        self.declare_parameter('colores_robots', '')
+
         self.grabar_gif    = bool(self.get_parameter('grabar_gif').value)
         self.gif_name       = str(self.get_parameter('gif_name').value)
         self.fps_grabacion     = float(self.get_parameter('fps_grabacion').value)
@@ -72,6 +93,21 @@ class PVAPlotter(Node):
         self.t_final           = float(self.get_parameter('t_final').value)
         self.gif_max_frames = int(self.get_parameter('gif_max_frames').value)
         self.gif_width        = int(self.get_parameter('gif_width').value)
+
+        # Paleta pastel (misma que robot_core.xacro) + parseo de colores_robots.
+        _PASTEL = {
+            'rojo': '#f59e9e', 'azul': '#a1c2f2', 'naranja': '#fac68d',
+            'morado': '#cba9eb', 'amarillo': '#faee9e', 'verde': '#a8e6b0',
+            'gris': '#9e9e9e',
+        }
+        self.colores_robots = {}
+        for par in str(self.get_parameter('colores_robots').value).split(','):
+            par = par.strip()
+            if ':' not in par:
+                continue
+            rid, col = par.split(':', 1)
+            col = col.strip()
+            self.colores_robots[rid.strip()] = _PASTEL.get(col, col)
 
         if self.grabar_gif:
             directorio_guardado = str(self.get_parameter('directorio_guardado').value) or 'figures_pva'
@@ -310,7 +346,13 @@ class PVAPlotter(Node):
         border_color = self._DEADLOCK_COLOR[en_deadlock]
 
         title = f"PVA - {robot}" + ("" if show_deadlock else " (sin deadlock)")
-        ax.set_title(title)
+        col = self.colores_robots.get(robot)
+        if col:
+            ax.set_title(title, fontweight="bold",
+                         bbox=dict(facecolor=col, edgecolor="black",
+                                   boxstyle="round,pad=0.3", linewidth=0.8))
+        else:
+            ax.set_title(title)
         ax.set_xlabel(r"Velocidad lineal $v$ (m/s)")
         ax.set_ylabel(r"Velocidad angular $\omega$ (rad/s)")
         ax.grid(True)
@@ -532,7 +574,13 @@ class PVAPlotter(Node):
         en_deadlock  = d.get("en_deadlock", False)
         border_color = self._DEADLOCK_COLOR[en_deadlock]
 
-        ax.set_title(f"LIDAR - {robot}")
+        col = self.colores_robots.get(robot)
+        if col:
+            ax.set_title(f"LIDAR - {robot}", fontweight="bold",
+                         bbox=dict(facecolor=col, edgecolor="black",
+                                   boxstyle="round,pad=0.3", linewidth=0.8))
+        else:
+            ax.set_title(f"LIDAR - {robot}")
         ax.set_xlabel("x (m)")
         ax.set_ylabel("y (m)")
         ax.grid(True)
@@ -768,18 +816,26 @@ def main(args=None):
 
     node = PVAPlotter()
 
+    # El refresco de la figura vive en el HILO PRINCIPAL (Tk/Qt exigen que
+    # su event loop corra ahí). rclpy.spin va en un hilo daemon. El bucle
+    # de abajo llama update_plot y bombea eventos de la GUI con pause();
+    # cuando se corre bajo `ros2 launch` (sin TTY) esto igual funciona
+    # porque el proceso es normal y tiene el DISPLAY reinyectado arriba.
     spin_thread = threading.Thread(target=rclpy.spin, args=(node,), daemon=True)
     spin_thread.start()
+
+    interactivo = not matplotlib.get_backend().lower().endswith('agg')
 
     try:
         while rclpy.ok():
             node.update_plot()
-            # 1/7s era un límite artificial de refresco; con
-            # tight_layout() fuera del bucle y compute_polygon vectorizado
-            # el render ya es mucho más barato — se sube el techo a ~30fps
-            # (más no ayuda: por debajo de ~33ms domina el costo real de
-            # redibujar la figura, no la espera de plt.pause).
-            plt.pause(1.0 / 30.0)
+            if interactivo:
+                # pause() procesa los eventos de la ventana Y espera; si el
+                # backend es Agg (sin display) se hace un sleep normal para
+                # no quemar CPU: la figura solo se guarda como GIF.
+                plt.pause(1.0 / 30.0)
+            else:
+                time.sleep(1.0 / 30.0)
 
     except KeyboardInterrupt:
         node.get_logger().info("Guardando figuras...")

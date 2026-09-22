@@ -114,10 +114,20 @@ class VirtualStructureNode(Node):
         self.declare_parameter('en_bucle',      False)
         self.declare_parameter('wp_arranque',   0)
 
+        # Prefijo de las entidades Gazebo spawneadas (esferas 'vs_i' y
+        # diamantes 'waypoint_i') y tópicos propios, configurables para
+        # correr DOS estructuras virtuales independientes en el mismo
+        # mundo (cruce de formaciones) sin que sus nombres/tópicos
+        # choquen entre sí. Por defecto son los de siempre.
+        self.declare_parameter('prefijo_entidad', '')
+        self.declare_parameter('topico_estructura_virtual',       '/estructura_virtual')
+        self.declare_parameter('topico_estructura_virtual_lista', '/estructura_virtual_lista')
+
         self.n           = self.get_parameter('n_robots').value
         self.av          = self.get_parameter('angulo_v').value
         self.d_form      = self.get_parameter('d').value
         self.retardo_inicio = self.get_parameter('retardo_inicio').value
+        self.prefijo_entidad = str(self.get_parameter('prefijo_entidad').value)
 
         wp_flat        = list(self.get_parameter('waypoints').value)
         self.waypoints = [(wp_flat[i], wp_flat[i+1]) for i in range(0, len(wp_flat), 2)]
@@ -141,8 +151,10 @@ class VirtualStructureNode(Node):
         self.move_cli  = self.create_client(SetEntityState, '/gazebo/set_entity_state')
 
         # --- Publicador de la estructura virtual ---
-        self.vs_pub    = self.create_publisher(RobotState, '/estructura_virtual', 10)
-        self.ready_pub = self.create_publisher(Bool, '/estructura_virtual_lista', 10)
+        topico_vs        = self.get_parameter('topico_estructura_virtual').value
+        topico_vs_lista   = self.get_parameter('topico_estructura_virtual_lista').value
+        self.vs_pub    = self.create_publisher(RobotState, topico_vs, 10)
+        self.ready_pub = self.create_publisher(Bool, topico_vs_lista, 10)
         self.done_pub  = self.create_publisher(Bool, 'meta_final_alcanzada', 10)
 
         self.create_timer(self.DT, self.tick)
@@ -157,7 +169,7 @@ class VirtualStructureNode(Node):
 
         offs = _compute_offsets(self.n, self.tray.theta, self.av, self.d_form)
         for i in range(self.n):
-            name   = f'vs_{i}'
+            name   = f'{self.prefijo_entidad}vs_{i}'
             color  = BLUE if i == 0 else GREEN
             ox, oy = offs.get(i, (0.0, 0.0))
             queue.append((
@@ -166,7 +178,7 @@ class VirtualStructureNode(Node):
             ))
 
         for i, (wx, wy) in enumerate(self.waypoints):
-            name = f'waypoint_{i}'
+            name = f'{self.prefijo_entidad}waypoint_{i}'
             queue.append((
                 name, _make_sdf_diamond(name, GOLD, self.WP_SIZE),
                 wx, wy, self.WP_Z,
@@ -209,7 +221,7 @@ class VirtualStructureNode(Node):
         offs = _compute_offsets(self.n, self.tray.theta, self.av, self.d_form)
         for i, (ox, oy) in offs.items():
             req = SetEntityState.Request()
-            req.state.name               = f'vs_{i}'
+            req.state.name               = f'{self.prefijo_entidad}vs_{i}'
             req.state.pose.position.x    = self.tray.x + ox
             req.state.pose.position.y    = self.tray.y + oy
             req.state.pose.position.z    = self.Z

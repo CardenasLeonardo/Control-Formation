@@ -407,7 +407,8 @@ class StatesPlotterV2(Node):
         FigureCanvasAgg(fig)
         ax = fig.add_subplot(1, 1, 1)
 
-        for i, (robot, d) in enumerate(data_snapshot.items()):
+        for i, robot in enumerate(sorted(data_snapshot.keys())):
+            d = data_snapshot[robot]
             c = COLORS[i % len(COLORS)]
 
             sort_idx = np.argsort(d["t"])
@@ -419,7 +420,7 @@ class StatesPlotterV2(Node):
             _, uniq = np.unique(t, return_index=True)
             x, y, t, theta = x[uniq], y[uniq], t[uniq], theta[uniq]
 
-            ax.plot(x, y, color=c, linewidth=2.0, zorder=2)
+            ax.plot(x, y, color=c, label=robot, linewidth=2.0, zorder=2)
             ax.scatter(x[0], y[0], s=100, facecolors='white',
                        edgecolors=c, linewidths=2, zorder=4)
             ax.scatter(x[-1], y[-1], color=c, marker='*',
@@ -432,6 +433,7 @@ class StatesPlotterV2(Node):
         ax.tick_params(axis='both', labelsize=17)
         ax.grid(True)
         ax.set_aspect('equal')
+        ax.legend(fontsize=8)
         fig.tight_layout()
 
         path = os.path.join(self.directorio_guardado, "trajectory.pdf")

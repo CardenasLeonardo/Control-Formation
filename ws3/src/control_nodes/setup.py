@@ -32,6 +32,7 @@ setup(
             'navigate_waypoints_pva_v3 = control_nodes.navigate_waypoints_pva_v3:main',
             'consenso_node = control_nodes.consenso_node:main',
             'consenso_node_v3 = control_nodes.consenso_node_v3:main',
+            'consenso_bordeo_node = control_nodes.consenso_bordeo_node:main',
             'trayectoria_vs_node = control_nodes.trayectoria_vs_node:main',
             'pivot_giro_node = control_nodes.pivot_giro_node:main',
             'pivot_giro_waypoints_node = control_nodes.pivot_giro_waypoints_node:main',

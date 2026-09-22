@@ -46,6 +46,8 @@ setup(
             'pva_plotter        = simulador.pva_plotter:main',
             'sphere_demo        = simulador.sphere_demo:main',
             'vs_node            = simulador.vs_node:main',
+            'marcador_bordeo    = simulador.marcador_bordeo_node:main',
+            'obstaculo_movil    = simulador.obstaculo_movil_node:main',
             'gif_recorder       = simulador.gif_recorder:main',
             'gif_combiner       = simulador.gif_combiner:main',
             'multi_gif_combiner = simulador.multi_gif_combiner:main',
