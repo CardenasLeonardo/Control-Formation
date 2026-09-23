@@ -1,0 +1,10 @@
+\newpage
+\section{Error de formación}
+\subsection{Acuerdo local y anclaje a la referencia virtual}
+
+Cada robot ejecuta un algoritmo de \textbf{consenso} que combina el acuerdo con los vecinos $j \in \mathcal{N}_i$ y la atracción a la referencia virtual $\mathbf{x}_{v_i}$ que entrega Estructura Virtual. El parámetro $\beta$ pondera qué tanto pesa esta atracción frente al acuerdo local.
+
+\begin{equation*}
+    \mathbf{e}_i = \sum_{j \in \mathcal{N}_i} \big[(\mathbf{x}_j - \mathbf{o}_j) - (\mathbf{x}_i - \mathbf{o}_i)\big] \; + \; \beta \big[\mathbf{x}_{v_i} - \mathbf{x}_i\big].
+\end{equation*}
+

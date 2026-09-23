@@ -1,0 +1,55 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {chapter}{Planteamiento del Problema}{3}{section*.1}%
+\contentsline {section}{Estrategia de control de formaciones}{4}{section*.3}%
+\contentsline {section}{Simplificaciones}{5}{section*.4}%
+\contentsline {chapter}{Antecedentes}{6}{section*.5}%
+\contentsline {section}{Consenso en Sistemas Multi Agente}{7}{section*.6}%
+\contentsline {section}{Formación con Seguimiento de Líder}{8}{section*.8}%
+\contentsline {section}{Formación con Estructura Virtual}{9}{section*.10}%
+\contentsline {section}{Formación con Estructura Virtual}{10}{section*.12}%
+\contentsline {section}{Comparación con el estado del arte}{11}{section*.14}%
+\contentsline {chapter}{Pregunta de Investigación}{12}{section*.15}%
+\contentsline {section}{Pregunta de Investigación}{13}{section*.16}%
+\contentsline {chapter}{Hipótesis}{14}{section*.17}%
+\contentsline {section}{Hipótesis}{15}{section*.18}%
+\contentsline {chapter}{Objetivos}{16}{section*.19}%
+\contentsline {section}{Objetivo General}{17}{section*.24}%
+\contentsline {chapter}{Propuesta de Solución}{18}{section*.25}%
+\contentsline {section}{Diseño de Experimentación}{19}{section*.27}%
+\contentsline {section}{ROS 2}{21}{section*.29}%
+\contentsline {section}{Gazebo}{22}{section*.31}%
+\contentsline {section}{Generación de la trayectoria}{24}{section*.33}%
+\contentsline {section}{Orientación de la formación}{25}{section*.35}%
+\contentsline {section}{Offsets por robot}{26}{section*.37}%
+\contentsline {section}{Vecindad dinámica}{28}{section*.39}%
+\contentsline {section}{Error de formación}{29}{section*.40}%
+\contentsline {section}{Definición geométrica del error}{31}{section*.42}%
+\contentsline {section}{Definición geométrica del error}{32}{section*.44}%
+\contentsline {section}{Ley de control no holonómica}{33}{section*.46}%
+\contentsline {section}{Detección de obstáculos}{35}{section*.48}%
+\contentsline {section}{Detección de obstáculos}{36}{section*.51}%
+\contentsline {section}{Detección de obstáculos}{37}{section*.53}%
+\contentsline {chapter}{Experimentación}{38}{section*.54}%
+\contentsline {section}{Consenso Promedio}{39}{section*.56}%
+\contentsline {section}{Consenso Promedio}{40}{section*.58}%
+\contentsline {section}{Consenso con Seguimiento de Líder}{41}{section*.60}%
+\contentsline {section}{Consenso con Seguimiento de Líder}{42}{section*.62}%
+\contentsline {section}{Consenso con Mantenimiento de Formación}{43}{section*.64}%
+\contentsline {section}{Consenso con Mantenimiento de Formación}{44}{section*.66}%
+\contentsline {section}{Consenso con Mantenimiento de Formación}{45}{section*.68}%
+\contentsline {section}{Estructura Virtual}{46}{section*.70}%
+\contentsline {section}{Estructura Virtual}{47}{section*.72}%
+\contentsline {section}{Estructura Virtual}{48}{section*.74}%
+\contentsline {section}{Estructura Virtual con Generador de Trayectoria}{49}{section*.76}%
+\contentsline {section}{Estructura Virtual con Generador de Trayectoria}{50}{section*.78}%
+\contentsline {section}{Estructura Virtual con Generador de Trayectoria}{51}{section*.80}%
+\contentsline {section}{Trayectoria de Navegación Desafiante}{52}{section*.82}%
+\contentsline {section}{Trayectoria de Navegación Desafiante}{53}{section*.84}%
+\contentsline {section}{Trayectoria de Navegación Desafiante}{54}{section*.86}%
+\contentsline {section}{Evasión de Obstáculos con PVA}{55}{section*.88}%
+\contentsline {chapter}{Cronograma}{56}{section*.89}%
+\contentsline {section}{Cronograma general}{57}{section*.90}%
+\contentsline {section}{CronogramaCierre}{58}{section*.91}%
+\contentsline {chapter}{Referencias}{59}{section*.92}%
+\contentsline {section}{Referencias}{60}{section*.93}%
+\contentsline {section}{Referencias}{61}{section*.94}%

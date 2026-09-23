@@ -1,0 +1,17 @@
+% ------------------------------------------------------------------
+% Encabezado del capítulo: Interacción entre Gazebo y ROS2.
+%
+% Replica lo que hace \chapter{...} de antclass.cls (misma lámina
+% "chapterpage"), pero SIN \addcontentsline — a propósito no aparece en
+% el Índice, aunque conserva su propia lámina de capítulo. \chapter{}
+% no soporta la forma con asterisco (\chapter*) en esta clase: es un
+% \newcommand propio con argumento opcional, no el \chapter estándar de
+% LaTeX, así que \chapter*{...} rompe el argumento — de ahí este rodeo.
+% ------------------------------------------------------------------
+\makeatletter
+\clearpage\onecolumn\justifying\thispagestyle{empty}\normalsize
+\renewcommand{\@headername}{Interacción entre Gazebo y ROS2}
+\tikz[overlay, xshift=\@xShift, yshift=\@yShift]{
+    \path (0,0) pic{chapterpage};}
+\clearpage
+\makeatother

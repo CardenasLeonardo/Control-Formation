@@ -1,0 +1,28 @@
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+Se presentó una estrategia de control distribuido para la navegación en formación de sistemas multi-agente de tracción diferencial, organizada en cinco módulos: una Estructura Virtual que planea el movimiento del grupo como cuerpo rígido mediante una spline de Catmull-Rom, un Consenso que combina el acuerdo local entre vecinos con el anclaje a la referencia virtual, una Ley de Control no holonómica, un módulo de evasión de colisiones basado en el Polígono de Velocidades Admisibles (PVA), y un módulo de Bordeo individual que resuelve el bloqueo frente a obstáculos, estáticos o móviles, sin detener al resto de la formación.
+
+\begin{table}[t]
+\centering
+\caption{Error de formación por escenario (m)}
+\label{tab:comparativa}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Escenario} & \textbf{Medio} & \textbf{Máx.} \\
+\midrule
+Seguimiento de líder & 0.24 & 0.90 \\
+Formación en V (líder físico) & 0.24 & 0.90 \\
+Estructura Virtual & 0.52 & 2.73 \\
+Estructura Virtual, spline & 0.37 & 2.67 \\
+Estructura Virtual, bordeo & 2.64 & 12.67 \\
+Circuito extendido, obstáculos dispersos y móviles & 1.53 & 10.03 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La Tabla~\ref{tab:comparativa} resume el desempeño de los seis escenarios evaluados, que progresan incorporando componentes de la estrategia completa. Los cuatro primeros, sin obstáculos, muestran que sustituir un líder físico por una Estructura Virtual introduce un efecto de látigo en los giros bruscos (error medio de $0.52$ m), corregido casi en su totalidad al incorporar la spline de Catmull-Rom como generador de trayectoria ($0.37$ m). Los dos últimos escenarios, con bordeo activo, elevan tanto el error medio como el máximo de forma esperada: a diferencia de los anteriores, aquí el error no mide qué tan fielmente se sigue la formación en todo momento, sino que su crecimiento transitorio durante cada bordeo, seguido de su recuperación, es la evidencia de que el mecanismo de desvinculación y reincorporación funciona como se diseñó. El escenario de bordeo simple alcanza un error máximo mayor ($12.67$ m contra $10.03$ m) a pesar de tener menos obstáculos, porque en el circuito extendido cada bordeo es más breve, ya que la formación tarda menos en generar el desfase que produce el pico, y ningún encuentro degenera en un bloqueo prolongado.
+
+Se validaron los seis escenarios en Gazebo bajo ROS2, en los que los agentes convergieron hacia los objetivos deseados preservando las restricciones no holonómicas, incluyendo la evasión de obstáculos dinámicos y la reincorporación posterior a la formación sin intervención externa.
+
+El trabajo futuro explorará la adaptación dinámica de $\beta$ durante el bordeo, extenderá el criterio de dirección libre a escenarios con múltiples robots bloqueados de forma simultánea por un mismo obstáculo, e investigará una restricción de orientación final en la Ley de Control.

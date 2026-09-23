@@ -1,0 +1,23 @@
+\section{Consenso Promedio}
+
+Robots convergen al promedio de sus posiciones iniciales.
+\vspace{-0.5cm}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{Pics/consenso_prom_finales.pdf}
+\caption{Trayectorias y evolución del error de cada robot respecto al centroide instantáneo del grupo}
+\label{fig:consenso_prom_finales}
+\end{figure}
+
+\newpage
+\section{Consenso Promedio}
+
+\begin{figure}[H]
+\centering
+\ifshow
+    \animategraphics[autoplay,loop,width=0.42\linewidth]{10}{Pics/consenso_prom_frames/frame-}{0}{405}
+\else
+    \includegraphics[width=0.42\linewidth]{Pics/consenso_prom_frames/frame-60.png}
+\fi
+\caption{Simulación en Gazebo del consenso promedio con ocho robots}
+\end{figure}

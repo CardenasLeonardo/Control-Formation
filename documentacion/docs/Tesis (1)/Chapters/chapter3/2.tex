@@ -1,0 +1,20 @@
+\subsection{Vecindad dinámica}
+
+Dos robots son vecinos si su distancia es menor o igual a un radio de comunicación $r_c$. Para cada robot $i$, el conjunto de sus vecinos se denota $\mathcal{N}_i$, y se recalcula en cada ciclo comparando la distancia entre todos los pares de robots, modelando así la comunicación como un grafo dinámico $\mathcal{G}(t)$ (Figura~\ref{fig:comunicacion_metodologia}). Este cálculo lo realiza el nodo \textbf{Aire}, que alimenta al Consenso con la vecindad de cada robot (Figura~\ref{fig:pipeline_consenso}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Pics/comunicacionradio.pdf}
+    \caption{Vecindad dinámica entre robots por radio de comunicación $r_c$.}
+    \label{fig:comunicacion_metodologia}
+\end{figure}
+
+\subsection{Protocolo de consenso}
+
+Para inducir el comportamiento colectivo del grupo, cada robot ejecuta un algoritmo de consenso que combina el acuerdo local con sus vecinos $j \in \mathcal{N}_i$ y la atracción a la referencia virtual $\mathbf{x}_{v_i}$ entregada por la Estructura Virtual:
+\begin{equation*}
+    \mathbf{e}_i = \sum_{j \in \mathcal{N}_i} \big[(\mathbf{x}_j - \mathbf{o}_j) - (\mathbf{x}_i - \mathbf{o}_i)\big] \; + \; \beta \big[\mathbf{x}_{v_i} - \mathbf{x}_i\big],
+\end{equation*}
+donde el parámetro $\beta$ pondera qué tanto pesa la atracción a la referencia virtual frente al acuerdo con los vecinos. El primer término compara la posición relativa de cada robot dentro de la formación (posición menos su propio offset) con la de sus vecinos, de forma que el grupo converge a la formación deseada sin requerir que cada robot conozca la posición absoluta de todos los demás; el segundo término ancla el consenso a la trayectoria generada por la Estructura Virtual, evitando que el grupo derive libremente. El resultado $\mathbf{e}_i$ es el \textit{error de consenso}, que retroalimenta la Ley de Control (Sección~\ref{sec:ley_control_metodologia}).
+
+\PipelineDiagrama{2}{Ubicación del Consenso y de Aire (vecindad) dentro del pipeline de la arquitectura.}{fig:pipeline_consenso}

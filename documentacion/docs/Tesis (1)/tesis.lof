@@ -1,0 +1,36 @@
+\babel@toc {spanish}{}\relax 
+\babel@toc {spanish}{}\relax 
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces Flujo de trabajo de un agente inteligente y un robot autónomo\relax }}{4}{}%
+\contentsline {figure}{\numberline {1.2}{\ignorespaces Comunicación entre dos robots mediante un grafo dinámico de vecindad\relax }}{7}{}%
+\contentsline {figure}{\numberline {1.3}{\ignorespaces Representación anisotrópica de un obstáculo respecto al robot\relax }}{7}{}%
+\contentsline {figure}{\numberline {1.4}{\ignorespaces Representación de obstáculos en el espacio de velocidades según el Polígono de Velocidades Admisibles\relax }}{8}{}%
+\contentsline {figure}{\numberline {1.5}{\ignorespaces Formulación del problema de navegación en formación con evasión de obstáculos\relax }}{9}{}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Representación geométrica de la estabilidad en el sentido de Lyapunov. El punto \( x_{eq} \) es estable si toda trayectoria que parte dentro de una región de radio \( \delta \) permanece dentro de una región mayor de radio \( \varepsilon \).\relax }}{28}{}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Representación geométrica de un equilibrio asintóticamente estable. Las trayectorias \( x(t) \) que parten dentro de la región de radio \( \delta \) convergen hacia el punto de equilibrio \( x_{eq} \) y permanecen dentro de una región acotada de radio \( \varepsilon \).\relax }}{29}{}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Comparación entre la estabilidad asintótica (izquierda) y la estabilidad exponencial (derecha). En las gráficas superiores se muestra la evolución temporal de las trayectorias \( x(t) \), mientras que en las inferiores se presentan las trayectorias en el plano de fases. La estabilidad exponencial se caracteriza por una convergencia más rápida hacia el equilibrio \( x_{eq} \), con una tasa de decaimiento uniforme.\relax }}{31}{}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Pipeline de la arquitectura propuesta: cada robot $i$ recibe su posición deseada de Estructura Virtual, calcula un error de consenso con sus vecinos, lo convierte en una señal de referencia mediante la Ley de Control, y la filtra con el PVA para evadir obstáculos.\relax }}{50}{}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Ubicación de la Estructura Virtual dentro del pipeline de la arquitectura.\relax }}{51}{}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Trayectoria $\mathbf {x}_v(t)$ generada a partir de cuatro metas, y tangente $\theta _v$ evaluada en el centroide de la formación.\relax }}{51}{}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Vecindad dinámica entre robots por radio de comunicación $r_c$.\relax }}{52}{}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Ubicación del Consenso y de Aire (vecindad) dentro del pipeline de la arquitectura.\relax }}{53}{}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Distancia $a_i$ y ángulo $\alpha _i$ del error de consenso, respecto a la orientación $\theta _i$ del robot.\relax }}{53}{}%
+\contentsline {figure}{\numberline {3.7}{\ignorespaces Ubicación de la Ley de Control dentro del pipeline de la arquitectura.\relax }}{54}{}%
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Ubicación del PVA y del LiDAR dentro del pipeline de la arquitectura.\relax }}{55}{}%
+\contentsline {figure}{\numberline {3.9}{\ignorespaces Detección de un obstáculo mediante el nodo LiDAR simulado.\relax }}{55}{}%
+\contentsline {figure}{\numberline {3.10}{\ignorespaces Región admisible (achurada) del espacio de velocidades $[v,\omega ]$, recortada por la restricción de un obstáculo.\relax }}{56}{}%
+\contentsline {figure}{\numberline {3.11}{\ignorespaces $u_i^*$: proyección segura de $u_{ref_i}$ sobre la región admisible.\relax }}{56}{}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Trayectorias y evolución del error de cada robot respecto al centroide instantáneo del grupo.\relax }}{60}{}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Trayectorias y evolución del error de cada seguidor respecto a la posición del líder.\relax }}{61}{}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V.\relax }}{61}{}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar.\relax }}{62}{}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V.\relax }}{62}{}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar.\relax }}{63}{}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V.\relax }}{64}{}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar.\relax }}{64}{}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V.\relax }}{65}{}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar.\relax }}{65}{}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Trayectoria del robot esquivando los cuatro obstáculos del circuito.\relax }}{66}{}%

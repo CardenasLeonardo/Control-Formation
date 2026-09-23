@@ -1,0 +1,75 @@
+\section{Definición geométrica del error}
+\setlength{\columnseprule}{0pt}
+\twocolumn
+\subsection{Una referencia tras consenso}
+
+En lugar de $\mathbf{q}_f$, la Ley de Control recibe el error de consenso $\mathbf{e}_i$.
+
+\setlength{\overfullrule}{0pt}
+\noindent
+\begin{flalign*}
+& \mathbf{q}_e = \mathbf{e}_i &
+\end{flalign*}
+
+\noindent
+\begin{flalign*}
+& a_i = \sqrt{e_{i_x}^2 + e_{i_y}^2}, &\\
+& \alpha_i = \operatorname{atan2}(e_{i_y}, e_{i_x}) - \theta_i. &
+\end{flalign*}
+
+
+
+
+
+\begin{center}
+\begin{tikzpicture}[
+  scale=0.58, every node/.style={scale=1.0},
+  font=\fontfamily{ptm}\selectfont\small,
+  >={Stealth[length=2mm]},
+]
+  % --- Ejes globales (mismo tamaño) ---
+  \draw[->] (-0.3,0) -- (6,0) node[right]{$X$};
+  \draw[->] (0,-0.3) -- (0,6) node[above]{$Y$};
+  \node[below left] at (0,0) {$O$};
+
+  % --- Coordenadas ---
+  \coordinate (R) at (1.9,1.2);
+  \coordinate (P) at (5.3,5.4);
+
+  % --- Proyecciones punteadas ---
+  \draw[dashed] (R) -- (1.9,0) node[below]{$x$};
+  \draw[dashed] (P) -- (5.3,0) node[below]{$e_{i_x}$};
+  \draw[dashed] (R) -- (0,1.2) node[left]{$y$};
+  \draw[dashed] (P) -- (0,5.4) node[left]{$e_{i_y}$};
+  \draw[dashed] (R) -- (P);
+
+  % --- Corchetes e_i_x, e_i_y ---
+  \draw[<->] (1.9,-0.9) -- (5.3,-0.9) node[midway, below]{$e_{i_x}$};
+  \draw[<->] (-0.9,1.2) -- (-0.9,5.4) node[midway, left]{$e_{i_y}$};
+
+  % --- Referencia horizontal para theta ---
+  \draw[dashed] (R) -- ++(0:1.3);
+
+  % --- Ejes locales del robot (más girados) ---
+  \draw[->] (R) -- ++(30:2.8) node[right]{$X_r$};
+  \draw[->] (R) -- ++(120:1.6) node[above]{$Y_r$};
+
+  % --- Puntos R y P ---
+  \fill (R) circle (1.2pt);
+  \node[below left] at (R) {$R$};
+  \fill[black] (P) circle (1.8pt);
+  \node[above right] at (P) {$\mathbf{e}_i(e_{i_x},e_{i_y})$};
+
+  % --- Distancia a ---
+  \node at ($(R)!0.55!(P)$) [above left]{$a$};
+
+  % --- Ángulos alpha y theta ---
+  \draw (R) ++(30:1.7) arc (30:51:1.7);
+  \node at ($(R)+(40:2.05)$) {$\alpha$};
+
+  \draw (R) ++(0:1.3) arc (0:30:1.3);
+  \node at ($(R)+(15:1.6)$) {$\theta$};
+\end{tikzpicture}
+\captionof{figure}{Distancia $a$ y ángulo $\alpha$ del error de consenso, respecto a $\theta$ del robot.}
+\label{fig:error_construccion_ley_consenso}
+\end{center}

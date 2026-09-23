@@ -1,0 +1,10 @@
+\begin{abstract}
+Este artículo presenta una estrategia de control distribuido para la navegación en formación de sistemas multi-agente compuestos por robots móviles de tracción diferencial. 
+
+La formación completa se trata como un cuerpo rígido cuyo movimiento se planea de forma independiente al de cada robot, mientras que el mantenimiento de la posición de cada agente dentro de ella se resuelve mediante un protocolo de consenso que combina el acuerdo local entre vecinos con el anclaje a dicha referencia. 
+La velocidad resultante se traduce en un comando de movimiento mediante una ley de control que preserva las restricciones cinemáticas no holonómicas del modelo diferencial, y la evasión de obstáculos se incorpora como una representación anisotrópica del entorno, construida a partir de mediciones LiDAR sobre el espacio de velocidades del robot. 
+
+A diferencia de los enfoques convencionales que modelan a los agentes como sistemas holonómicos o dependen de una topología rígida líder-seguidor, la estrategia propuesta desacopla la generación de la trayectoria de referencia del mantenimiento de la formación, sin requerir linealización ni simplificación del modelo cinemático.
+
+Se validan cuatro escenarios en simulación bajo Gazebo y ROS2: seguimiento de líder, formación en V con líder físico, formación en V con Estructura Virtual, y formación en V con Estructura Virtual con spline. Los resultados, incluyendo métricas cuantitativas del error de formación, demuestran la convergencia de los agentes hacia los objetivos deseados.
+\end{abstract}

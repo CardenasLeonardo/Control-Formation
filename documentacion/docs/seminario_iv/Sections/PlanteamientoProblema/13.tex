@@ -1,0 +1,25 @@
+\section{Estrategia de control de formaciones}
+\setlength{\columnseprule}{0pt}
+\onecolumn
+
+Sea $\mathcal{S} = \{0, 1, \ldots, n\}$ un grupo de robots móviles que navega en $\mathbb{R}^2$ en presencia de obstáculos estáticos $\mathcal{O}^s \subset \mathbb{R}^2$ y dinámicos $\mathcal{O}^d(t) \subset \mathbb{R}^2$ manteniendo una formación $\{\mathbf{p}_i^\ast(t)\}_{i \in \mathcal{S}}$ y alcanzando una lista de metas $\{\mathbf{g}_k\}_{k=1}^{m}$.\\
+Se busca diseñar una ley de control $\mathbf{u}_i$, $\forall i \in \mathcal{S}$, que logre:
+
+\begin{center}
+\begin{minipage}[c]{0.48\textwidth}
+\begin{equation*}
+    \begin{gathered}
+        \lim_{t\to\infty} \|\mathbf{p}_i(t) - \mathbf{p}_i^\ast(t)\| = 0 \\[6pt]
+        \mathbf{p}_i(t) \notin \mathcal{O}^s \cup \mathcal{O}^d(t) \\[6pt]
+        \lim_{t\to\infty} \|\mathbf{x}_v(t) - \mathbf{g}_m\| = 0
+    \end{gathered}
+\end{equation*}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{/home/calafaker/Control-Formation/documentacion/figuras/personales/ROBOTICA MOVIL-Vehículo diferencial (5) (1).pdf}
+    \captionof{figure}{Formulación del problema}
+    \label{fig:extension}
+\end{minipage}
+\end{center}

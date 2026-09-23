@@ -1,0 +1,122 @@
+\subsection{Integración del Polígono de Velocidades Admisibles}
+
+Los robots navegan en presencia de obstáculos estáticos $\mathcal{O}^s \subset \mathbb{R}^2$ y dinámicos $\mathcal{O}^d(t) \subset \mathbb{R}^2$. El PVA ocupa el último eslabón del pipeline, justo antes del robot (Figura~\ref{fig:pipeline_pva}). Un nodo LiDAR simulado detecta, dentro de un radio $r_s$, el conjunto de obstáculos $\mathcal{O}_i(t) = \{(d_k, \phi_k)\}_{k=1}^{m}$ que el PVA utiliza para evadir colisiones (Figura~\ref{fig:pva_metodologia}).
+
+\PipelineDiagrama{4}{Ubicación del PVA y del LiDAR dentro del pipeline de la arquitectura.}{fig:pipeline_pva}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\linewidth]{Pics/PVA_L1.pdf}
+    \caption{Detección de un obstáculo mediante el nodo LiDAR simulado.}
+    \label{fig:pva_metodologia}
+\end{figure}
+
+Cada punto del conjunto $\mathcal{O}_i(t)$ detectado por el LiDAR se mapea a una restricción lineal sobre el espacio de velocidades $[v,\omega]$ del robot, obtenida al proyectar la contribución de la velocidad lineal y angular sobre la dirección del obstáculo:
+\begin{equation*}
+    \big(v\,\mathbf{m} + \omega\,\mathbf{k}\times\overrightarrow{RP}\big)\cdot\mathbf{n}
+    \;\leq\; \xi\,\frac{d - d_{safe}}{d_{inf} - d_{safe}} \;=\; A_i v + B_i \omega \leq C_i,
+\end{equation*}
+donde $\mathbf{m}$ es el vector unitario en la dirección de avance del robot, $\mathbf{k}$ el eje de rotación, $\overrightarrow{RP}$ el vector del robot al punto detectado sobre el obstáculo, $\mathbf{n}$ la dirección normal hacia dicho punto, y $\xi$ un factor de amortiguamiento que regula qué tan conservadora es la restricción entre la distancia de seguridad $d_{safe}$ y el radio de influencia $d_{inf}$. La Figura~\ref{fig:pva_velocity_space} ilustra esta restricción sobre el espacio de velocidades: cada obstáculo recorta, mediante un semiplano, la región de comandos $[v,\omega]$ admisibles.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+      scale=0.85, every node/.style={scale=0.85},
+      font=\fontfamily{ptm}\selectfont\small,
+      >={Stealth[length=2mm]},
+    ]
+      \coordinate (BL) at (-1.6,-1.6);
+      \coordinate (BR) at ( 1.6,-1.6);
+      \coordinate (TR) at ( 1.6, 1.6);
+      \coordinate (TL) at (-1.6, 1.6);
+
+      % Restricción de un obstáculo al frente-derecha del robot:
+      % semiplano con pendiente negativa que recorta la esquina
+      % superior derecha del cuadro de límites de velocidad.
+      \coordinate (E1) at ( 1.6, 0.5);
+      \coordinate (E2) at ( 0.5, 1.6);
+      \coordinate (D1) at ( 1.9, 0.2);
+      \coordinate (D2) at ( 0.2, 1.9);
+
+      \begin{scope}
+        \clip (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+        \fill[pattern=north east lines, pattern color=colorH!55] (BL) rectangle (TR);
+      \end{scope}
+      \draw[colorH] (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+
+      \draw[->] (-2.0,0) -- (2.1,0) node[right]{$v$};
+      \draw[->] (0,-2.0) -- (0,2.1) node[above]{$\omega$};
+
+      \draw[dashed] (BL) -- (TL);
+      \draw[dashed] (TL) -- (TR);
+      \draw[dashed] (BL) -- (BR);
+      \draw[dashed] (BR) -- (TR);
+      \node[left]  at (-1.6,1.6)  {$\omega_{max}$};
+      \node[left]  at (-1.6,-1.6) {$-\omega_{max}$};
+      \node[below] at (-1.6,-1.75) {$-v_{max}$};
+      \node[below] at (1.6,-1.75)  {$v_{max}$};
+
+      \draw[thick] (D1) -- (D2);
+    \end{tikzpicture}
+    \caption{Región admisible (achurada) del espacio de velocidades $[v,\omega]$, recortada por la restricción de un obstáculo.}
+    \label{fig:pva_velocity_space}
+\end{figure}
+
+El PVA recibe $u_{ref_i}$ de la Ley de Control y resuelve la velocidad segura más cercana a la referencia, sujeta a las restricciones de todos los obstáculos detectados:
+\begin{equation*}
+    u_i^* = \operatorname*{arg\,min}_{u} \|u - u_{ref_i}\|^2 \quad \text{s.a.} \quad A_i v + B_i \omega \leq C_i, \;\; \forall i.
+\end{equation*}
+Geométricamente, $u_i^*$ es la proyección de $u_{ref_i}$ sobre la región admisible cuando esta queda fuera de ella, tal como se ilustra en la Figura~\ref{fig:pva_optimizacion}.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+      scale=0.85, every node/.style={scale=0.85},
+      font=\fontfamily{ptm}\selectfont\small,
+      >={Stealth[length=2mm]},
+    ]
+      \coordinate (BL) at (-1.6,-1.6);
+      \coordinate (BR) at ( 1.6,-1.6);
+      \coordinate (TR) at ( 1.6, 1.6);
+      \coordinate (TL) at (-1.6, 1.6);
+
+      \coordinate (E1) at ( 1.6, 0.5);
+      \coordinate (E2) at ( 0.5, 1.6);
+      \coordinate (D1) at ( 1.9, 0.2);
+      \coordinate (D2) at ( 0.2, 1.9);
+
+      \begin{scope}
+        \clip (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+        \fill[pattern=north east lines, pattern color=colorH!55] (BL) rectangle (TR);
+      \end{scope}
+      \draw[colorH] (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+
+      \draw[->] (-2.0,0) -- (2.1,0) node[right]{$v$};
+      \draw[->] (0,-2.0) -- (0,2.1) node[above]{$\omega$};
+
+      \draw[dashed] (BL) -- (TL);
+      \draw[dashed] (TL) -- (TR);
+      \draw[dashed] (BL) -- (BR);
+      \draw[dashed] (BR) -- (TR);
+      \node[left]  at (-1.6,1.6)  {$\omega_{max}$};
+      \node[left]  at (-1.6,-1.6) {$-\omega_{max}$};
+      \node[below] at (-1.6,-1.75) {$-v_{max}$};
+      \node[below] at (1.6,-1.75)  {$v_{max}$};
+
+      \draw[thick] (D1) -- (D2);
+
+      % u_ref (bloqueado, fuera de la región admisible)
+      \fill[red] (1.15,1.35) circle (1.6pt);
+      \node[above, yshift=0.15cm] at (1.15,1.35) {$\mathbf{u}_{ref_i}$};
+
+      % u* (proyección sobre la recta de restricción, ya factible)
+      \fill (0.95,1.15) circle (1.6pt);
+      \node[below left, xshift=-0.03cm, yshift=0.02cm] at (0.95,1.15) {$\mathbf{u}_i^*$};
+
+      \draw[dashed, gray] (1.15,1.35) -- (0.95,1.15);
+    \end{tikzpicture}
+    \caption{$u_i^*$: proyección segura de $u_{ref_i}$ sobre la región admisible.}
+    \label{fig:pva_optimizacion}
+\end{figure}
+
+Si este problema resulta infactible (\textit{deadlock}, es decir, no existe ninguna velocidad que satisfaga simultáneamente todas las restricciones), el PVA cambia de módulo: en vez de perseguir $u_{ref_i}$, el robot bordea el obstáculo que bloquea, siguiendo su arista más cercana en el espacio de velocidades, hasta que la meta vuelve a ser alcanzable. Esta velocidad final $u_i^*$ es la que se aplica al robot, garantizando que el movimiento respete simultáneamente los objetivos de consenso, las restricciones no holonómicas y las condiciones de seguridad frente a colisiones.

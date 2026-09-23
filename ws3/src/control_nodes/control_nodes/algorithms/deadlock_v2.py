@@ -88,13 +88,23 @@ class DeadlockV2:
     # obstáculo que lo bloqueaba ya no obstruye la línea directa a la
     # meta — señal de salida honesta, geométrica, que no depende de una
     # V_block congelada contra una meta vieja.
-    def direccion_libre(self, alpha, constraint):
+    def direccion_libre(self, alpha, constraint, rp_x=None, rp_y=None):
+        """rp_x/rp_y: brazo de palanca del sensor DUEÑO de `constraint`
+        (por defecto, self.pva.rp — el sensor único centrado, caso
+        original). Con varios LiDARs, `constraint` puede venir de
+        cualquiera de ellos (ver closest_ray_multi) y hay que evaluar
+        A_meta/B_meta con el RP_i de ESE sensor, no uno fijo — si no,
+        el criterio de salida queda descalibrado para 3 de cada 4
+        rayos posibles."""
         if alpha is None or constraint is None or self.pva is None:
             return False, 0.0
 
+        if rp_x is None:
+            rp_x, rp_y = self.pva.rp, 0.0
+
         A, B, C = constraint
         A_meta = math.cos(alpha)
-        B_meta = self.pva.rp * math.sin(alpha)
+        B_meta = rp_x * math.sin(alpha) - rp_y * math.cos(alpha)
 
         margen = C - (A * A_meta + B * B_meta)
         return margen > self.margen_direccion, margen
@@ -137,7 +147,8 @@ class DeadlockV2:
     # APLICAR en cada ciclo de control
     # --------------------------------------------------
 
-    def apply(self, u_star, ranges, vertices, distancia=None, alpha=None):
+    def apply(self, u_star, ranges, vertices, distancia=None, alpha=None,
+              cercano=None):
 
         self.v_z = self.lyapunov(distancia, alpha)
 
@@ -145,8 +156,20 @@ class DeadlockV2:
         # calcula una sola vez y se reutiliza tanto para el criterio de
         # salida (necesita la restricción ACTUAL, no la del tick
         # anterior) como para el bordeo más abajo.
-        cercano = self.pva.closest_ray(ranges) if self.pva else None
+        #
+        # `cercano` se puede pasar ya calculado (p. ej. desde
+        # PVAv2.closest_ray_multi en el caso de varios LiDARs con pose
+        # propia, donde el (A,B,C) de cada rayo depende de CUÁL sensor
+        # lo emitió, no solo de `ranges`) — si no se pasa, se calcula
+        # aquí con closest_ray(ranges) (caso original, un solo sensor).
+        if cercano is None and self.pva is not None:
+            cercano = self.pva.closest_ray(ranges)
         constraint_actual = cercano[2] if cercano is not None else None
+        # RP_i del sensor dueño de constraint_actual (closest_ray /
+        # closest_ray_multi ya lo devuelven como 4º/5º elemento) — lo
+        # necesita direccion_libre() para evaluar la dirección hacia la
+        # meta con el brazo de palanca correcto, no uno fijo.
+        rp_actual = (cercano[3], cercano[4]) if cercano is not None else (None, None)
 
         if not self.en_deadlock:
             # --- Detección de entrada (sección 5.2): u* ~ 0 sin haber
@@ -159,7 +182,7 @@ class DeadlockV2:
                 self.v_block     = self.v_z
 
                 if cercano is not None:
-                    _d, angulo, _c = cercano
+                    _d, angulo = cercano[0], cercano[1]
                     self.selected_direction = self.select_direction(angulo)
                 else:
                     self.selected_direction = S_R
@@ -171,7 +194,8 @@ class DeadlockV2:
             # histéresis para evitar rebote justo al filo del semiplano.
             if self.salida_habilitada:
                 near_goal = distancia is not None and distancia <= self.tol_distancia
-                libre, self.margen_meta = self.direccion_libre(alpha, constraint_actual)
+                libre, self.margen_meta = self.direccion_libre(
+                    alpha, constraint_actual, rp_actual[0], rp_actual[1])
                 if near_goal or libre:
                     self.en_deadlock = False
 

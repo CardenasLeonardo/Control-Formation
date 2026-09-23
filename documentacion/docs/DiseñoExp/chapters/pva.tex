@@ -1,0 +1,89 @@
+% ------------------------------------------------------------------
+% Configuración del capítulo: PVA.
+%
+% Misma estructura que chapters/ley_de_control.tex: título compacto
+% arriba, fondo de color, y el mismo pipeline en blanco con las
+% mismas etiquetas de flechas ya establecidas capítulo tras capítulo,
+% pero aquí resaltando PVA (hl) y agregando su flecha de salida hacia
+% Robot.
+% ------------------------------------------------------------------
+\makeatletter
+\newcommand{\ChapterPVA}{%
+    \clearpage\onecolumn\justifying\thispagestyle{empty}\normalsize%
+    \def\@altheadername{PVA}%
+    \phantomsection\addcontentsline{toc}{chapter}{\@altheadername}%
+    \tikz[overlay, xshift=\@xShift, yshift=\@yShift]{
+        \path (0,0) pic{fullColorBkgnd};
+        \node[white, align=center, text width=1.5\@xw] at (0,3.1)
+            {\huge\bfseries\strut PVA\strut};
+        \begin{scope}[shift={(-4.93,-1.3)}, scale=0.9,
+            every node/.style={scale=0.9, white, font=\fontfamily{ptm}\selectfont\scriptsize},
+            block/.style={draw=white, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+            hl/.style={draw=colorH, line width=1.5pt, fill=colorH!35, text=black, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+            >={Stealth[length=2mm]},
+        ]
+            \node[block]    (VS) {Estructura\\Virtual};
+            \node[block, above=1.5cm of VS] (EV) {Formación\\Ideal};
+            \node[coordinate, left=1.3cm of VS] (MetasIn) {};
+            \draw[white,-{Stealth[length=3mm]}] (MetasIn) -- node[above]{$\{\mathbf{x}_{goal}^k\}$} node[below]{$[x,y]$} (VS);
+            \draw[white,-{Stealth[length=3mm]}] (VS) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVS2EV) {\itshape virtual\_structure} (EV);
+            \node[white, below=0pt of labVS2EV, inner sep=1pt] {$[x_v,y_v,\theta_v]$};
+
+            \node[block, right=1.3cm of VS] (C)   {Consenso};
+            \node[block, right=1.3cm of C]  (LC)  {Ley de\\Control};
+            \node[hl,    right=1.3cm of LC] (PVA) {PVA};
+            \node[block, right=1.3cm of PVA] (Bot) {Robot};
+
+            \node[block, above=1.5cm of C] (Aire) {Aire};
+            \node[block, above=1.5cm of Bot]   (PlotX)   {Monitoreo};
+
+            \node[block, above=1.5cm of PVA] (LiDAR) {LiDAR};
+            \draw[white,-{Stealth[length=3mm]}] (LiDAR) -- node[right]{rangos} (PVA);
+
+            \draw[white,-{Stealth[length=3mm]}] (VS) -- node[above]{$x_v$} node[below]{$[o_{i_x},o_{i_y}]$} (C);
+            \draw[white,-{Stealth[length=3mm]}] (C)  -- node[above]{$\mathbf{e}_i$} node[below]{$[e_x,e_y]$} (LC);
+            \draw[white,-{Stealth[length=3mm]}] (LC) -- node[above]{$u_{ref_i}$} node[below]{$[v_i,\omega_i]$} (PVA);
+            \draw[white,-{Stealth[length=3mm]}] (PVA) -- node[above]{$u_i^*$} node[below]{$[v_i^*,\omega_i^*]$} (Bot);
+            \draw[white,-{Stealth[length=3mm]}] (Aire) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVecindad) {\itshape vecindad} (C);
+            \node[white, below=0pt of labVecindad, inner sep=1pt] {$\mathcal{N}_i$};
+
+            \draw[dashed, orange!90!black] ($(EV.north west)+(-0.2,0.2)$) rectangle ($(EV.south east)+(0.2,-0.2)$);
+            \draw[dashed, gray] ($(PlotX.north west)+(-0.2,0.2)$) rectangle ($(PlotX.south east)+(0.2,-0.2)$);
+            \draw[dashed, orange!90!black] ($(LiDAR.north west)+(-0.2,0.2)$) rectangle ($(LiDAR.south east)+(0.2,-0.2)$);
+            \draw[dashed, lime] ($(C.north west)+(-0.2,0.2)$) rectangle ($(PVA.south east)+(0.2,-0.2)$);
+            \draw[dashed, orange!90!black] ($(Bot.north west)+(-0.2,0.2)$) rectangle ($(Bot.south east)+(0.2,-0.2)$);
+            \draw[dashed, celeste] ($(Aire.north west)+(-0.2,0.2)$) rectangle ($(Aire.south east)+(0.2,-0.2)$);
+            \draw[dashed, celeste] ($(VS.north west)+(-0.2,0.2)$) rectangle ($(VS.south east)+(0.2,-0.2)$);
+
+            % --- Repetición por agente ---
+            \node[below=0.08cm of LC] (dots) {\normalsize $\boldsymbol{\vdots}$};
+            \node[below=0.03cm of dots] {\itshape $i$-ésimo agente};
+
+            % --- Leyenda (abajo, una sola línea) ---
+            \coordinate (legRow) at ($(VS.south west) + (0,-2.1)$);
+
+            \coordinate (leg1) at ($(legRow) - (0.5,0)$);
+            \draw[dashed, celeste] (leg1) rectangle ++(0.4,0.3);
+            \node[anchor=west] at ($(leg1) + (0.45,0.15)$) {\footnotesize nodo ROS};
+
+            \coordinate (leg2) at ($(legRow) + (1.95,0)$);
+            \draw[dashed, orange!90!black] (leg2) rectangle ++(0.4,0.3);
+            \node[anchor=west] at ($(leg2) + (0.45,0.15)$) {\footnotesize Gazebo};
+
+            \coordinate (leg3) at ($(legRow) + (3.95,0)$);
+            \draw[dashed, lime] (leg3) rectangle ++(0.4,0.3);
+            \node[anchor=west] at ($(leg3) + (0.45,0.15)$) {\footnotesize Pipeline por robot};
+
+            \coordinate (leg4) at ($(legRow) + (7.4,0)$);
+            \draw[dashed, gray] (leg4) rectangle ++(0.4,0.3);
+            \node[anchor=west] at ($(leg4) + (0.45,0.15)$) {\footnotesize Monitoreo};
+
+            \coordinate (leg5) at ($(legRow) + (9.7,0)$);
+            \draw[white,-{Stealth[length=2mm]}] ($(leg5)+(0,0.15)$) -- ++(0.4,0);
+            \node[anchor=west] at ($(leg5) + (0.45,0.15)$) {\footnotesize mensaje ROS};
+        \end{scope}
+    }%
+    \clearpage}
+\makeatother
+
+\ChapterPVA

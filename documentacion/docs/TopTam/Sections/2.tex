@@ -1,0 +1,192 @@
+\section{Enfoque Propuesto}
+
+La estrategia propuesta opera como una cadena de procesamiento de cuatro etapas, ilustrada en la Figura~\ref{fig:scheme}. La Estructura Virtual genera la trayectoria de referencia de la formación como cuerpo rígido; el módulo de Consenso combina esta referencia con el acuerdo local entre vecinos para producir el error de cada robot; la Ley de Control traduce este error en una velocidad de referencia $\mathbf{u}_{ref_i}$ consistente con la cinemática no holonómica del robot; y el módulo PVA proyecta esta referencia sobre la región de velocidades admisibles dado el entorno percibido por el LiDAR, produciendo el comando final $\mathbf{u}_i^*$.
+
+\subsection{Estructura Virtual}
+
+La Estructura Virtual trata a la formación completa como un cuerpo rígido, cuyo movimiento se planea de forma independiente al control individual de cada robot. Esta planeación comprende tres pasos: generar la trayectoria del centroide, obtener su orientación instantánea, y determinar la posición ideal de cada robot dentro de la formación.
+
+\subsubsection{Generación de la trayectoria}
+
+La trayectoria del centroide $\mathbf{x}_v(t)$, que representa a la formación como cuerpo rígido~\cite{zhen2022formation}, se genera a partir de una secuencia de metas $\{\mathbf{x}_{goal}^{k}\}_{k=0}^{m}$ mediante una spline de Catmull-Rom, que a diferencia de otras curvas de interpolación pasa exactamente por cada meta en lugar de solo aproximarse a ella.
+
+La curva se construye por segmentos, uno entre cada par de metas consecutivas. Para que el tramo resulte suave y no forme un vértice al llegar a cada meta, su forma depende de cuatro puntos de control: las dos metas que lo delimitan y sus vecinas inmediatas, que solo orientan la curva a la entrada y a la salida sin que esta pase por ellas. Para el segmento $k$,
+
+\begin{equation}
+    \mathbf{P}_1 = \mathbf{x}_{goal}^{k}, \qquad \mathbf{P}_2 = \mathbf{x}_{goal}^{k+1},
+    \label{eq:catmull_ctrl_interior}
+\end{equation}
+\begin{equation}
+    \mathbf{P}_0 = \mathbf{x}_{goal}^{k-1}, \qquad \mathbf{P}_3 = \mathbf{x}_{goal}^{k+2}.
+    \label{eq:catmull_ctrl_vecinos}
+\end{equation}
+
+En el primer y el último segmento no existe una meta vecina real, por lo que el punto faltante se genera prolongando en línea recta el tramo formado por las dos metas del borde:
+
+\begin{equation}
+    \mathbf{P}_0 = 2\mathbf{P}_1 - \mathbf{P}_2, \qquad \mathbf{P}_3 = 2\mathbf{P}_2 - \mathbf{P}_1.
+    \label{eq:catmull_reflexion}
+\end{equation}
+
+Con un parámetro local $t \in [0,1]$ que recorre el segmento desde $\mathbf{P}_1$ hasta $\mathbf{P}_2$, el centroide describe el polinomio cúbico
+
+\begin{equation}
+    \mathbf{x}_v(t) = \mathbf{a}_0 + \mathbf{a}_1\, t + \mathbf{a}_2\, t^2 + \mathbf{a}_3\, t^3,
+    \label{eq:catmull_rom}
+\end{equation}
+
+\noindent con coeficientes
+
+\begin{equation}
+    \mathbf{a}_0 = \mathbf{P}_1, \qquad
+    \mathbf{a}_1 = \tfrac{1}{2}(\mathbf{P}_2-\mathbf{P}_0),
+    \label{eq:catmull_coefs_a}
+\end{equation}
+\begin{equation}
+    \mathbf{a}_2 = \tfrac{1}{2}(2\mathbf{P}_0-5\mathbf{P}_1+4\mathbf{P}_2-\mathbf{P}_3),
+    \label{eq:catmull_coefs_b}
+\end{equation}
+\begin{equation}
+    \mathbf{a}_3 = \tfrac{1}{2}(3\mathbf{P}_1-3\mathbf{P}_2+\mathbf{P}_3-\mathbf{P}_0).
+    \label{eq:catmull_coefs_c}
+\end{equation}
+
+\subsubsection{Orientación de la formación}
+
+La orientación $\theta_v(t)$ determina cómo rota la formación al avanzar, y se obtiene del vector tangente a la spline, es decir, la derivada de~\eqref{eq:catmull_rom}:
+
+\begin{equation}
+    \dot{\mathbf{x}}_v(t) = \mathbf{a}_1 + 2\,\mathbf{a}_2\, t + 3\,\mathbf{a}_3\, t^2 = \big[\dot{x}_v(t)\ \ \dot{y}_v(t)\big]^T,
+    \label{eq:catmull_rom_tangente}
+\end{equation}
+\begin{equation}
+    \theta_v(t) = \operatorname{atan2}\big(\dot{y}_v(t),\, \dot{x}_v(t)\big).
+    \label{eq:orientacion_formacion}
+\end{equation}
+
+\subsubsection{Offsets por robot}
+
+Cada robot $i$ ocupa dentro del cuerpo rígido un desplazamiento fijo $\mathbf{o}_i$, definido en el marco del centroide. Para una formación en V, con el robot $0$ en el vértice, cada seguidor se ubica sobre uno de los dos brazos, a un ángulo $\pm\varphi_V$ respecto al eje de avance:
+
+\begin{equation}
+    \mathbf{o}_i = R\big(\!\pm\varphi_V\big)\, \big[-k_i\, d,\ \ 0\big]^T.
+    \label{eq:offset_v}
+\end{equation}
+
+Al rotar este desplazamiento por la orientación de la formación se obtiene la posición ideal absoluta del robot $i$:
+
+\begin{equation}
+    \mathbf{x}_{v_i}(t) = \mathbf{x}_v(t) + R\big(\theta_v(t)\big)\, \mathbf{o}_i.
+    \label{eq:offset_rotado}
+\end{equation}
+
+\begin{figure*}[!b]
+    \centering
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \VSpanelTrayectoria
+        \subcaption{Trayectoria del centroide.}
+        \label{fig:vs_trayectoria}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \VSpanelTangente
+        \subcaption{Orientación de la formación.}
+        \label{fig:vs_tangente}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \VSpanelOffsets
+        \subcaption{Offsets de los seguidores.}
+        \label{fig:vs_offsets}
+    \end{minipage}
+    \caption{Los tres pasos de la Estructura Virtual sobre una misma secuencia de cuatro metas. (a) La spline de Catmull-Rom interpola la trayectoria $\mathbf{x}_v(t)$ del centroide pasando exactamente por cada meta. (b) La tangente a la spline, evaluada en el mismo instante, define la orientación $\theta_v(t)$ del cuerpo rígido. (c) Los offsets $\mathbf{o}_i$ de la formación en V, rígidos respecto a $\theta_v(t)$, determinan la posición ideal $\mathbf{x}_{v_i}(t)$ de cada seguidor.}
+    \label{fig:estructura_virtual}
+\end{figure*}
+
+\noindent Aquí $\varphi_V$ es el ángulo de apertura de la V, con signo positivo para el brazo izquierdo y negativo para el derecho; $d$ es la separación entre robots consecutivos de un mismo brazo; $k_i \in \{1,2,\ldots\}$ indica la posición que ocupa el robot dentro de su brazo, medida desde el vértice; y $R(\cdot)$ es la matriz de rotación en $\mathrm{SO}(2)$.
+
+La Figura~\ref{fig:estructura_virtual} resume los tres pasos sobre una misma trayectoria de ejemplo. La Estructura Virtual desacopla así la planeación del movimiento del grupo, dada por $\mathbf{x}_v(t)$ y $\theta_v(t)$, del mantenimiento de la formación individual, que corresponde al módulo de Consenso.
+
+\begin{figure*}[t]
+    \centering
+    \DiagramaEstructuraVirtual
+    \caption{Diagrama de bloques de la estrategia de control propuesta. La Estructura Virtual genera la referencia $[x_v,y_v,\theta_v]$ a partir de la secuencia de metas; el nodo Aire calcula la vecindad $\mathcal{N}_i$ de cada robot; el Consenso combina ambas para producir el error $\mathbf{e}_i$, que la Ley de Control convierte en $\mathbf{u}_{ref_i}$; PVA proyecta esta referencia sobre la región admisible dado el entorno percibido por el LiDAR, produciendo el comando final $\mathbf{u}_i^*$ que se aplica al robot. El bloque completo (Consenso, Ley de Control, PVA) se repite por cada agente $i$.}
+    \label{fig:scheme}
+\end{figure*}
+
+\subsection{Consenso}
+
+El módulo de Consenso combina la referencia que entrega la Estructura Virtual con la información local disponible en la vecindad de cada robot, produciendo el error que alimentará a la Ley de Control. Esto requiere, en primer lugar, definir cómo se determina dicha vecindad, y en segundo lugar, cómo se construye el error de formación a partir de ella.
+
+\subsubsection{Vecindad dinámica}
+
+Dos robots son vecinos si su distancia es menor o igual a un radio de comunicación $r_c$. Para cada robot $i$, el conjunto de sus vecinos en el instante $t$ es
+
+\begin{equation}
+    \mathcal{N}_i(t) = \big\{\, j \neq i \;:\; \| \mathbf{p}_i(t) - \mathbf{p}_j(t) \| \leq r_c \,\big\},
+    \label{eq:topology}
+\end{equation}
+
+\noindent donde $\mathbf{p}_i(t)$ es la posición del robot $i$. Un nodo central, denominado \emph{Aire}, recalcula $\mathcal{N}_i(t)$ en cada ciclo comparando la distancia entre todos los pares de robots, de modo que la vecindad cambia conforme la formación avanza.
+
+\subsubsection{Error de formación: acuerdo local y anclaje a la referencia virtual}
+
+Cada robot ejecuta un algoritmo de consenso que combina el acuerdo con sus vecinos $j \in \mathcal{N}_i$ y la atracción hacia la referencia virtual $\mathbf{x}_{v_i}$ que entrega la Estructura Virtual. El error de consenso del agente $i$ es:
+
+\begin{equation}
+    \mathbf{e}_i = \sum_{j \in \mathcal{N}_i} \big[(\mathbf{p}_j - \mathbf{o}_j) - (\mathbf{p}_i - \mathbf{o}_i)\big] \; + \; \frac{1}{\beta} \big[\mathbf{x}_{v_i} - \mathbf{p}_i\big],
+    \label{eq:formation_error}
+\end{equation}
+
+\noindent donde $\beta > 0$ pondera qué tanto pesa el acuerdo local entre vecinos frente a la atracción hacia la referencia virtual. Cuando $\beta$ es grande, el consenso local entre vecinos domina la dinámica; cuando es pequeño, el sistema se aproxima al comportamiento de una estructura virtual pura, en la que cada robot sigue su ancla ideal con independencia de sus vecinos. Este mecanismo generaliza al protocolo de consenso con anclaje propuesto en~\cite{koulong2024distributed}, sustituyendo la posición fija de un líder por la referencia dinámica $\mathbf{x}_{v_i}$ generada por la Estructura Virtual, lo que permite que la formación completa siga trayectorias curvas sin depender de un único robot líder.
+
+\subsection{Ley de Control No Holonómica}
+
+Con el error de consenso $\mathbf{e}_i = [e_{i_x}, e_{i_y}]^T$, se calcula la velocidad de referencia $\mathbf{u}_{ref_i}$ siguiendo a Ramírez y Zeghloul~\cite{ramirez2001control}. El error se expresa en coordenadas polares como:
+
+\begin{equation}
+    a_i = \sqrt{e_{i_x}^2 + e_{i_y}^2}, \qquad \alpha_i = \operatorname{atan2}(e_{i_y}, e_{i_x}) - \theta_i.
+    \label{eq:polar_error}
+\end{equation}
+
+La ley de control resultante respeta la restricción no holonómica del modelo de un robot diferencial, $\dot{x}_i \sin\theta_i - \dot{y}_i \cos\theta_i = 0$, y se expresa como:
+
+\begin{equation}
+    \mathbf{u}_{ref_i} =
+    \begin{bmatrix} v_i \\ \omega_i \end{bmatrix} =
+    \begin{bmatrix}
+        k_1\, a_i \cos\alpha_i \\
+        k_2\,\alpha_i + k_1 \sin\alpha_i \cos\alpha_i
+    \end{bmatrix},
+    \label{eq:control_law}
+\end{equation}
+
+\noindent con $k_1, k_2 > 0$. A diferencia de la formulación original de~\cite{ramirez2001control}, donde $\mathbf{q}_e$ se calcula respecto a una meta fija $\mathbf{q}_f$, en la estrategia propuesta la Ley de Control recibe directamente el error de consenso $\mathbf{e}_i$ de la Ecuación~\eqref{eq:formation_error}, de modo que la referencia de cada robot resulta tanto de su vecindad activa como de su posición ideal dentro de la formación en movimiento.
+
+\subsection{Evasión de Colisiones: Polígono de Velocidades Admisibles (PVA)}
+
+Los robots navegan en presencia de obstáculos estáticos $\mathcal{O}^s$ y dinámicos $\mathcal{O}^d(t)$. Un nodo LiDAR simulado detecta el conjunto $\mathcal{O}_i(t) = \{(d_k, \phi_k)\}_{k=1}^{m}$ de puntos en el entorno del robot $i$, donde $d_k$ es la distancia medida por el rayo $k$ y $\phi_k$ su ángulo en el marco del robot.
+
+Cada robot define a su alrededor dos radios concéntricos: el \emph{radio de influencia} $d_{inf}$, más allá del cual un punto detectado se ignora, y la \emph{distancia de seguridad} $d_{safe} < d_{inf}$, que marca el margen mínimo tolerable frente al obstáculo. En la banda comprendida entre ambos, el robot modula su respuesta según la proximidad, mediante la restricción del \emph{velocity damper}:
+
+\begin{equation}
+    \big(v\,\mathbf{m} + \omega\,\mathbf{k}\times\overrightarrow{RP}\big)\cdot\mathbf{n}
+    \;\leq\; \xi\,\frac{d_k - d_{safe}}{d_{inf} - d_{safe}},
+    \label{eq:pva_constraint}
+\end{equation}
+
+\noindent donde $\xi > 0$ escala la agresividad de la respuesta, $\mathbf{n}$ es el vector unitario del robot hacia el punto detectado, $\mathbf{m}$ el vector unitario de avance, y $\overrightarrow{RP}$ el vector del centro del eje $R$ al punto de montaje del sensor $P$.
+
+El cociente actúa como una cota que se cierra linealmente conforme el obstáculo se aproxima: vale $1$ en $d_{inf}$ y se anula en $d_{safe}$, donde quedan prohibidas las velocidades que acerquen el robot al obstáculo, aunque sigue pudiendo alejarse. Repartir así la desaceleración evita el frenado abrupto de un esquema de una sola frontera.
+
+Cada rayo dentro de la zona de influencia aporta una restricción de la forma~\eqref{eq:pva_constraint}, y el conjunto de todas ellas, junto con los límites $|v| \leq v_{max}$ y $|\omega| \leq \omega_{max}$, define el Polígono de Velocidades Admisibles. PVA recibe $\mathbf{u}_{ref_i}$ de la Ley de Control y resuelve la velocidad segura más cercana a esa referencia:
+
+\begin{equation}
+    \mathbf{u}_i^* = \operatorname*{arg\,min}_{u} \|u - \mathbf{u}_{ref_i}\|^2, \quad \text{s.a.} \quad A_i v + B_i \omega \leq C_i.
+    \label{eq:projection}
+\end{equation}
+
+La formulación es anisotrópica: cada restricción depende del ángulo $\phi_k$ del punto detectado, a diferencia de los campos potenciales isotrópicos~\cite{Khatib1986}.

@@ -1,0 +1,51 @@
+\newpage
+\section{Estructura Virtual}
+
+Dadas las metas deseadas, se genera una trayectoria mediante una \emph{spline} de Catmull--Rom~\cite{CatmullRom1974} que describe cómo debería moverse el centroide de la formación.
+Cada robot mantiene un lugar fijo respecto a esa referencia.
+
+\vspace{-0.1cm}
+\begin{center}
+\begin{tikzpicture}[
+  scale=0.95, every node/.style={scale=0.95},
+  font=\fontfamily{ptm}\selectfont\normalsize,
+]
+  \coordinate (P1) at (0,0);
+  \coordinate (P2) at (1.6,1.3);
+  \coordinate (P3) at (3.4,0.3);
+  \coordinate (P4) at (4.8,1.7);
+
+  \draw[line width=1.3pt, colorH] plot[smooth, tension=0.7] coordinates {(P1) (P2) (P3) (P4)};
+
+  \foreach \p in {P1,P2,P3,P4} {
+    \fill (\p) circle (1.6pt);
+  }
+  \node[below] at (P1) {$\mathbf{x}_{goal}^1$};
+  \node[below] at (P3) {$\mathbf{x}_{goal}^3$};
+  \node[above] at (P4) {$\mathbf{x}_{goal}^4$};
+
+  \fill[colorH] (P2) circle (2.4pt);
+  \node[below right=0pt] at (P2) {$\mathbf{x}_v$};
+
+  \draw[->, thick, red] ($(P2)-0.35*(P3)+0.35*(P1)$) -- ($(P2)+0.35*(P3)-0.35*(P1)$) node[right]{$\theta_v$};
+
+  % --- V de offsets, abierta hacia arriba respecto a la tangente ---
+  \pgfmathsetmacro{\bAngle}{atan2(0.3,3.4)+180}
+  \coordinate (Off1) at ($(P2)+(\bAngle+30:1.1)$);
+  \coordinate (Off2) at ($(P2)+(\bAngle-30:1.1)$);
+  \coordinate (Off3) at ($(P2)+(\bAngle+30:2.2)$);
+  \coordinate (Off4) at ($(P2)+(\bAngle-30:2.2)$);
+
+  \draw (P2) -- (Off3);
+  \draw (P2) -- (Off4);
+  \foreach \p in {Off1,Off2,Off3,Off4} {
+    \fill (\p) circle (1.4pt);
+  }
+  \node[above left=-1pt] at (Off1) {$\mathbf{x}_{v_1}$};
+  \node[above right=-1pt] at (Off2) {$\mathbf{x}_{v_2}$};
+  \node[above left=-1pt] at (Off3) {$\mathbf{x}_{v_3}$};
+  \node[above right=-1pt] at (Off4) {$\mathbf{x}_{v_4}$};
+\end{tikzpicture}
+\captionof{figure}{La spline pasa por las metas; el punto guía y su dirección arrastran la formación rígida de robots.}
+\label{fig:estructura_virtual_resumen}
+\end{center}

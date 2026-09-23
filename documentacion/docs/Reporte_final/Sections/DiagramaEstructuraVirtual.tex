@@ -1,0 +1,90 @@
+% ------------------------------------------------------------------
+% \DiagramaTrayectoriaVS: los tres pasos de la Estructura Virtual,
+% portados de las diapositivas del Seminario IV
+% (Sections/Despliegue de estructura virtual/1.tex, 2.tex y 3.tex),
+% agrupados aquí en una sola figura de tres paneles.
+%
+% Mejoras respecto a las diapositivas:
+%   - La curva se traza con la spline de Catmull-Rom real (hobby/smooth
+%     con la misma tensión), no con una aproximación distinta por panel.
+%   - Los tres paneles comparten exactamente los mismos puntos, de modo
+%     que se leen como una progresión sobre la misma trayectoria.
+%   - Color propio (colorVS) en lugar de colorH, que pertenece a la
+%     clase de la presentación (antclass) y no existe en acmart.
+% ------------------------------------------------------------------
+\definecolor{colorVS}{RGB}{0,102,204}
+
+% --- Cuerpo común: la spline y sus cuatro metas ---
+% #1: etiqueta de la segunda meta (cambia entre paneles)
+\newcommand{\VSsplineBase}[1]{%
+  \coordinate (P1) at (0,0);
+  \coordinate (P2) at (1.6,1.3);
+  \coordinate (P3) at (3.4,0.3);
+  \coordinate (P4) at (4.8,1.7);
+
+  \draw[line width=1.3pt, colorVS] plot[smooth, tension=0.7]
+      coordinates {(P1) (P2) (P3) (P4)};
+
+  \foreach \p in {P1,P2,P3,P4} { \fill (\p) circle (1.6pt); }
+
+  \node[below] at (P1) {$\mathbf{x}_{goal}^{1}$};
+  \node[above] at (P2) {#1};
+  \node[below] at (P3) {$\mathbf{x}_{goal}^{3}$};
+  \node[above] at (P4) {$\mathbf{x}_{goal}^{4}$};
+}
+
+% --- Panel (a): la trayectoria interpolada entre las metas ---
+\newcommand{\VSpanelTrayectoria}{%
+\begin{tikzpicture}[
+  scale=1.0, every node/.style={scale=1.0},
+  font=\footnotesize,
+]
+  \VSsplineBase{$\mathbf{x}_{goal}^{2}$}
+\end{tikzpicture}%
+}
+
+% --- Panel (b): la tangente que define la orientación del cuerpo ---
+\newcommand{\VSpanelTangente}{%
+\begin{tikzpicture}[
+  scale=1.0, every node/.style={scale=1.0},
+  font=\footnotesize,
+  >={Stealth[length=2mm]},
+]
+  \VSsplineBase{$\mathbf{x}_v$}
+  \draw[->, thick, red] ($(P2)-0.35*(P3)+0.35*(P1)$)
+                     -- ($(P2)+0.35*(P3)-0.35*(P1)$) node[right]{$\theta_v$};
+\end{tikzpicture}%
+}
+
+% --- Panel (c): los offsets de la V, rígidos respecto a la tangente ---
+\newcommand{\VSpanelOffsets}{%
+\begin{tikzpicture}[
+  scale=1.0, every node/.style={scale=1.0},
+  font=\footnotesize,
+  >={Stealth[length=2mm]},
+]
+  \VSsplineBase{$\mathbf{x}_v$}
+  \draw[->, thick, red] ($(P2)-0.35*(P3)+0.35*(P1)$)
+                     -- ($(P2)+0.35*(P3)-0.35*(P1)$) node[right]{$\theta_v$};
+
+  % Brazos de la V, simétricos respecto a la tangente.
+  \pgfmathsetmacro{\bAngle}{atan2(0.3,3.4)+180}
+  \coordinate (Off1) at ($(P2)+(\bAngle+40:0.85)$);
+  \coordinate (Off2) at ($(P2)+(\bAngle-40:0.85)$);
+  \coordinate (Off3) at ($(P2)+(\bAngle+40:1.7)$);
+  \coordinate (Off4) at ($(P2)+(\bAngle-40:1.7)$);
+
+  \draw[gray] (P2) -- (Off3);
+  \draw[gray] (P2) -- (Off4);
+  \foreach \p in {Off1,Off2,Off3,Off4} { \fill (\p) circle (1.4pt); }
+
+  % Etiquetas: el brazo inferior corre justo sobre la spline, así que
+  % sus rótulos se desplazan hacia la derecha, al lado exterior del
+  % brazo, donde el espacio está libre. El brazo superior rotula a su
+  % izquierda, también hacia afuera de la V.
+  \node[right, xshift=1pt] at (Off1) {$\mathbf{x}_{v_1}$};
+  \node[left,  xshift=-1pt] at (Off2) {$\mathbf{x}_{v_2}$};
+  \node[right, xshift=1pt] at (Off3) {$\mathbf{x}_{v_3}$};
+  \node[left,  xshift=-1pt] at (Off4) {$\mathbf{x}_{v_4}$};
+\end{tikzpicture}%
+}

@@ -16,13 +16,15 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration('use_sim_time')
     es_lider = LaunchConfiguration('es_lider')
     color_robot = LaunchConfiguration('color_robot')
+    tipo_lidar = LaunchConfiguration('tipo_lidar')
 
     robot_description = ParameterValue(
         Command([
             'xacro ', xacro_file,
             ' namespace:=', namespace,
             ' es_lider:=', es_lider,
-            ' color_robot:=', color_robot
+            ' color_robot:=', color_robot,
+            ' tipo_lidar:=', tipo_lidar
         ]),
         value_type=str
     )
@@ -48,6 +50,12 @@ def generate_launch_description():
             default_value='',
             description='rojo|azul|naranja|morado|amarillo|verde|gris — '
                         'pinta chasis y ruedas de ese color (vacío = gris/líder)'
+        ),
+        DeclareLaunchArgument(
+            'tipo_lidar',
+            default_value='360',
+            description='360 (LiDAR único 360° centrado, default) | '
+                        '4x180 (4 LiDARs de 180° en los laterales del chassis)'
         ),
 
         Node(

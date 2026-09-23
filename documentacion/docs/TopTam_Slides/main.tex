@@ -1,0 +1,115 @@
+\documentclass{antclass}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{pgfgantt}
+\usepackage{multicol}
+\usepackage{caption}
+\usepackage{booktabs}
+\captionsetup{labelfont=bf, justification=centering, font=footnotesize}
+\usetikzlibrary{positioning, arrows.meta, calc, babel, decorations.pathreplacing}
+\newif\ifshow\showfalse
+
+
+% Lila: usado para el grupo "Monitoreo" en los diagramas de pipeline
+% (fondo blanco y fondo azul de los chapters) — más claro que violet
+% para que contraste bien en ambos fondos.
+\definecolor{lila}{RGB}{200,150,220}
+
+% Celeste: usado para encerrar Estructura Virtual + Aire (nodo ROS) en
+% las láminas de capítulo — contrasta bien contra el fondo azul oscuro.
+\definecolor{celeste}{RGB}{100,181,246}
+
+% Sin esto, LaTeX dibuja una barra negra vertical en el margen cada vez
+% que algo (p. ej. un tikzpicture ancho) se pasa unos puntos del ancho
+% del texto ("Overfull \hbox"). Es solo un aviso visual de compilación,
+% no un elemento de diseño — se desactiva la marca, no el diagrama.
+\overfullrule=0pt
+
+\input{diagramas/estructura_virtual}
+
+\makeatletter
+\renewenvironment{thebibliography}[1]
+  {
+    \justifying\normalsize
+    \list{\@biblabel{\@arabic\c@enumiv}}%
+         {\settowidth\labelwidth{\@biblabel{#1}}%
+          \leftmargin\labelwidth
+          \advance\leftmargin\labelsep
+          \usecounter{enumiv}}
+    \sloppy\clubpenalty4000\widowpenalty4000
+    \sfcode`\.=\@m
+  }
+  {\endlist}
+\makeatother
+% ============================================================
+%  TopTam_Slides --- copia de seminario_iv reencuadrada para
+%  TopTamaulipas 2026: no es defensa de anteproyecto, es una
+%  charla de opinión experta / marco de discusión sobre el
+%  tópico y su impacto (país / ciencia / tecnología).
+%
+%  Estructura:
+%   1. El tópico y por qué importa            [TopTam/01_topico]
+%   2. Formulación del problema               [PlanteamientoProblema]
+%   3. Marco de discusión: la frontera        [TopTam/02_frontera]
+%   4. Un enfoque: Consenso + VS + PVA        [chapters técnicos]
+%   5. Evidencia (experimentación)            [DisenoExperimentacion]
+%   6. Impacto y líneas de discusión          [TopTam/03_impacto]
+%
+%  Bloques de anteproyecto retirados para esta versión:
+%   Pregunta de Investigación, Hipótesis, Objetivos, Cronograma.
+% ============================================================
+\begin{document}
+\input{Sections/0_Titulo}
+
+\input{Sections/Indice/indice}
+
+\chapter{Hacia los movimientos en formación}
+\input{Sections/Introducción/1}
+\input{Sections/PlanteamientoProblema/13}
+
+\chapter{Propuesta de solución}
+\input{Sections/Propuesta/esquema}
+\input{Sections/Despliegue de estructura virtual/estructura_virtual}
+%\input{Sections/Despliegue de estructura virtual/1}
+%\input{Sections/Despliegue de estructura virtual/2}
+%\input{Sections/Despliegue de estructura virtual/3}
+
+
+%\input{chapters/consenso}
+%\input{Sections/Despliegue de Estrategias basadas en Consenso/1} % vecindad dinámica: retirada
+\input{Sections/Despliegue de Estrategias basadas en Consenso/2}
+
+
+%\input{chapters/ley_de_control}
+%\input{Sections/Ley de Control/1} % construcción geométrica del error: retirada
+%\input{Sections/Ley de Control/2} % error tras consenso: retirada
+\input{Sections/Ley de Control/3}
+
+
+%\input{chapters/pva}
+%\input{Sections/PVA/1} % "Detección de obstáculos" (fig. LiDAR): retirada
+\input{Sections/PVA/2}
+%\input{Sections/PVA/3} % proyección segura u*: retirada
+
+
+\chapter{Experimentación}
+
+\input{Sections/DisenoExperimentacion/2}
+\input{Sections/DisenoExperimentacion/3}
+\input{Sections/DisenoExperimentacion/4}
+%\input{Sections/DisenoExperimentacion/1}
+\input{Sections/DisenoExperimentacion/5}
+\input{Sections/DisenoExperimentacion/6}
+\input{Sections/DisenoExperimentacion/8}
+\input{Sections/DisenoExperimentacion/7}
+\input{Sections/DisenoExperimentacion/9}
+\input{Sections/DisenoExperimentacion/10}
+
+\chapter{Trabajo futuro}
+\input{Sections/TopTam/03_impacto}
+
+\nocite{ShohamLeytonBrown2009}
+\chapter{Referencias}
+\section{Referencias}
+\bibliographystyle{ieeetr}
+\bibliography{referencias}
+\end{document}

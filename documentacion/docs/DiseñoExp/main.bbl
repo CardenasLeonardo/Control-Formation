@@ -1,0 +1,13 @@
+\begin{thebibliography}{1}
+
+\bibitem{zhen2022formation}
+Q.~Zhen, L.~Wan, Y.~Li, and D.~Jiang, ``Formation control of a multi-{AUVs}
+  system based on virtual structure and artificial potential field on
+  {SE(3)},'' {\em Ocean Engineering}, vol.~253, p.~111148, 2022.
+
+\bibitem{ramirez2001control}
+G.~Ram{\'i}rez and S.~Zeghloul, ``Collision-free path planning for nonholonomic
+  mobile robots using a new obstacle representation in the velocity space,''
+  {\em Robotica}, vol.~19, no.~5, pp.~543--555, 2001.
+
+\end{thebibliography}

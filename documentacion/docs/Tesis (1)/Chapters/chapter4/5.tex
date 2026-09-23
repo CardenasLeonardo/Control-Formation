@@ -1,0 +1,42 @@
+\subsection{Estructura virtual}
+
+En este escenario, los seguidores mantienen su ancla dentro de la V mientras la Estructura Virtual recorre una trayectoria cuadrada por segmentos rectos, con cambios de dirección abruptos en cada esquina (Figura~\ref{fig:vs_formacion_finales_tesis}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{Pics/vs_formacion_finales.pdf}
+\caption{Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V.}
+\label{fig:vs_formacion_finales_tesis}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.95\linewidth]{Pics/vs_formacion_error_promedio.pdf}
+    \caption{Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar.}
+    \label{fig:vs_formacion_error_promedio_tesis}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.42\textwidth}
+    \centering
+    \footnotesize
+    \begin{tabular}{lcc}
+    \toprule
+    \textbf{Robot} & \textbf{Medio (m)} & \textbf{Máx. (m)} \\
+    \midrule
+    robot0 & 0.46 & 2.58 \\
+    robot1 & 0.47 & 2.58 \\
+    robot2 & 0.53 & 2.50 \\
+    robot3 & 0.53 & 2.73 \\
+    robot4 & 0.61 & 2.60 \\
+    \midrule
+    \textbf{Grupo} & \textbf{0.52} & \textbf{2.73} \\
+    \bottomrule
+    \end{tabular}
+    \captionof{table}{Error medio y máximo por robot respecto a su ancla ideal.}
+    \label{tab:vs_formacion_error_tesis}
+\end{minipage}
+\end{figure}
+
+El error máximo (hasta 2.73 m) ocurre justo en las esquinas de la trayectoria: como la Estructura Virtual cambia de dirección de forma instantánea, los seguidores más alejados del centroide se ven forzados a recorrer un arco mucho más amplio para reincorporarse a su ancla, produciendo un pico transitorio de error conocido como \textit{efecto látigo}. Este comportamiento motiva el uso de una trayectoria de referencia más suave, evaluada en el siguiente escenario.

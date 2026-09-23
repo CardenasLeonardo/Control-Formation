@@ -1,0 +1,9 @@
+\newpage
+
+PVA recibe $u_{ref_i}$ de la Ley de Control y resuelve la velocidad segura más cercana a la referencia, sujeta a las restricciones de todos los obstáculos:
+
+\begin{equation*}
+    u_i^* = \operatorname*{arg\,min}_{u} \|u - u_{ref_i}\|^2 \quad \text{s.a.} \quad A_i v + B_i \omega \leq C_i.
+\end{equation*}
+
+Si el problema es infactible (\textit{deadlock}), PVA cambia de módulo: en vez de perseguir $u_{ref_i}$, bordea el obstáculo que bloquea siguiendo su arista más cercana, hasta que la meta vuelve a ser alcanzable.

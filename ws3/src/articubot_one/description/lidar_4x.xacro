@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Variante de 4 LiDARs de 180° (uno por lateral del chassis) en
+         vez del LiDAR único de 360° de lidar.xacro. Cada sensor cubre
+         su lateral (frontal/trasero/izquierdo/derecho) y publica su
+         propio topic LaserScan; la fusión de los 4 en un solo espacio
+         de restricciones (v, w) la hace PVAv2.build_constraints_multi
+         en control_nodes/algorithms/pva_v2.py — NO en Gazebo.
+
+         Geometría del chassis (ver robot_core.xacro): caja 0.3x0.3x0.15
+         centrada en (0.15, 0, 0.075) relativo al chassis_joint (que ya
+         está en -0.1 respecto a base_link) => el chassis ocupa
+         aproximadamente x:[0,0.3] y:[-0.15,0.15] en el marco del
+         chassis link. Cada sensor se monta al ras de su cara, mirando
+         hacia afuera, a la misma altura que el LiDAR único (0.175). -->
+
+    <xacro:arg name="namespace" default="robot0"/>
+    <xacro:property name="namespace" value="$(arg namespace)"/>
+
+    <!-- rp_i: brazo de palanca (x, y) de cada sensor respecto al
+         ORIGEN DEL ROBOT (base_link, no del chassis) — mismo marco
+         que usa PVAv2. base_link -> chassis_joint desplaza -0.1 en x,
+         así que la cara frontal del chassis (x_chassis=0.3) queda en
+         x_robot = -0.1 + 0.3 = 0.2, y la trasera (x_chassis=0) en
+         x_robot = -0.1. Lateral: y_chassis=[-0.15,0.15] = y_robot
+         (chassis_joint no desplaza en y).
+
+         IMPORTANTE — auto-detección: en Gazebo Classic, un rayo que
+         detecta algo MÁS CERCA que <range><min> no se descarta, se
+         CLAMPEA a ese mínimo (sigue reportando una distancia válida,
+         no "sin detección"). Por eso subir min_range NO evita que un
+         sensor incrustado en el propio chassis se autodetecte — solo
+         cambia el número que reporta. La única forma real de evitarlo
+         es sacar el ORIGEN del sensor fuera del volumen sólido del
+         chassis. `lidar_offset` es ese margen hacia afuera de cada
+         cara (5 cm), sumado/restado a rp_x/rp_y en cada montaje más
+         abajo — separa el sensor del chassis sin cambiar la altura Z
+         pedida (mitad de la caja). -->
+    <xacro:property name="lidar_offset" value="0.05"/>
+    <!-- Altura: a la MITAD del chassis (caja 0.3x0.3x0.15 centrada en
+         z=0.075 respecto al chassis, que a su vez cuelga de base_link
+         sin offset en z) -> mitad de la caja = 0.075. Antes estaba en
+         0.175 (por ENCIMA del techo del chassis, z_top=0.15); bajado
+         a petición explícita del usuario. -->
+    <xacro:property name="lidar_z"    value="0.075"/>
+    <xacro:property name="lidar_r"    value="0.04"/>
+
+    <xacro:macro name="lidar_lateral" params="nombre rp_x rp_y yaw">
+
+        <joint name="${namespace}/laser_${nombre}_joint" type="fixed">
+            <parent link="${namespace}/base_link"/>
+            <child link="${namespace}/laser_${nombre}_frame"/>
+            <origin xyz="${rp_x} ${rp_y} ${lidar_z}" rpy="0 0 ${yaw}"/>
+        </joint>
+
+        <link name="${namespace}/laser_${nombre}_frame">
+            <visual>
+                <geometry>
+                    <cylinder radius="${lidar_r}" length="0.03"/>
+                </geometry>
+                <material name="red"/>
+            </visual>
+            <collision>
+                <geometry>
+                    <cylinder radius="${lidar_r}" length="0.03"/>
+                </geometry>
+            </collision>
+            <xacro:inertial_cylinder mass="0.05" length="0.03" radius="${lidar_r}">
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+            </xacro:inertial_cylinder>
+        </link>
+
+        <gazebo reference="${namespace}/laser_${nombre}_frame">
+            <material>Gazebo/Red</material>
+
+            <sensor name="${namespace}_laser_${nombre}" type="ray">
+                <pose>0 0 0 0 0 0</pose>
+                <visualize>true</visualize>
+                <update_rate>10</update_rate>
+
+                <ray>
+                    <scan>
+                        <horizontal>
+                            <samples>180</samples>
+                            <min_angle>-1.5708</min_angle>
+                            <max_angle>1.5708</max_angle>
+                        </horizontal>
+                    </scan>
+                    <!-- min_range estándar: la auto-detección ya se
+                         evita geométricamente (lidar_offset separa el
+                         sensor del volumen del chassis, ver arriba),
+                         así que no hace falta un min_range inflado
+                         como colchón — eso solo crea un punto ciego
+                         cercano inútil (y en Gazebo Classic un rayo
+                         más cerca que min_range se CLAMPEA a min_range,
+                         no se descarta, así que tampoco resolvía nada
+                         por sí solo). -->
+                    <range>
+                        <min>0.10</min>
+                        <max>12</max>
+                    </range>
+                </ray>
+
+                <plugin name="laser_${nombre}_controller" filename="libgazebo_ros_ray_sensor.so">
+                    <ros>
+                        <namespace>${namespace}</namespace>
+                        <remapping>~/out:=scan_${nombre}</remapping>
+                    </ros>
+                    <output_type>sensor_msgs/LaserScan</output_type>
+                    <frame_name>${namespace}/laser_${nombre}_frame</frame_name>
+                </plugin>
+            </sensor>
+        </gazebo>
+
+    </xacro:macro>
+
+    <!-- 4 sensores, cada uno DESPLAZADO lidar_offset+radio hacia
+         afuera de la cara del chassis a la que pertenece (ver nota de
+         auto-detección arriba) — el origen del sensor queda fuera del
+         volumen sólido, no sobre su superficie. Chassis en base_link:
+         x en [-0.1, 0.2], y en [-0.15, 0.15] (ver robot_core.xacro).
+         yaw = orientación del eje x del sensor respecto al eje x del
+         robot (0 = adelante, pi/2 = izquierda, -pi/2 = derecha, pi =
+         atrás), consistente con el yaw_i que consume
+         build_constraints_multi. -->
+    <xacro:property name="_margen" value="${lidar_offset + lidar_r}"/>
+    <xacro:lidar_lateral nombre="frontal"  rp_x="${0.2 + _margen}"  rp_y="0.0"              yaw="0.0"/>
+    <xacro:lidar_lateral nombre="trasero"  rp_x="${-0.1 - _margen}" rp_y="0.0"              yaw="${pi}"/>
+    <xacro:lidar_lateral nombre="izq"      rp_x="0.05"              rp_y="${0.15 + _margen}"  yaw="${pi/2}"/>
+    <xacro:lidar_lateral nombre="der"      rp_x="0.05"              rp_y="${-0.15 - _margen}" yaw="${-pi/2}"/>
+
+</robot>

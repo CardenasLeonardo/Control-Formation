@@ -1,0 +1,25 @@
+\section{Conclusiones}
+
+Se presentó una estrategia de control distribuido para la navegación en formación de sistemas multi-agente de tracción diferencial, organizada en cuatro módulos: una Estructura Virtual que planea el movimiento del grupo como cuerpo rígido mediante una spline de Catmull-Rom, un Consenso que combina el acuerdo local entre vecinos con el anclaje a la referencia virtual, una Ley de Control no holonómica, y un módulo de evasión de colisiones basado en el Polígono de Velocidades Admisibles (PVA).
+
+\begin{table}[t]
+\centering
+\caption{Error de formación por escenario (m)}
+\label{tab:comparativa}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Escenario} & \textbf{Medio} & \textbf{Máx.} \\
+\midrule
+Seguimiento de líder & 0.24 & 0.90 \\
+Formación en V (líder físico) & 0.24 & 0.90 \\
+Estructura Virtual & 0.52 & 2.73 \\
+Estructura Virtual, spline & 0.37 & 2.67 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La Tabla~\ref{tab:comparativa} resume el desempeño de los cuatro escenarios evaluados, que progresan incorporando componentes de la estrategia completa: desde el seguimiento de líder sin offsets, hasta la Estructura Virtual con spline. Los dos primeros escenarios dependen de un líder físico y alcanzan un error bajo ($0.24$ m), pero no sostienen una geometría rígida sobre una trayectoria planeada. Al sustituir el líder por una Estructura Virtual, el error asciende a $0.52$ m debido al efecto de látigo en los giros bruscos. Incorporar el spline en la Estructura Virtual reduce el error a $0.37$ m, demostrando que el desacoplamiento entre la generación de la referencia y el mantenimiento de la formación permite mejorar el desempeño sin alterar el consenso ni la ley de control.
+
+Se validaron los cuatro escenarios en Gazebo bajo ROS2, en los que los agentes convergieron hacia los objetivos deseados preservando las restricciones no holonómicas.
+
+El trabajo futuro extenderá la estrategia a entornos con obstáculos dinámicos, explorará la adaptación dinámica de $\beta$, e investigará una restricción de orientación final en la Ley de Control.

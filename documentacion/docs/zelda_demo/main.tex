@@ -1,0 +1,102 @@
+\documentclass[wide]{antclass}
+\usepackage{booktabs}
+\usepackage{multicol}
+\usepackage{caption}
+\captionsetup{labelfont=bf, justification=centering, font=footnotesize}
+\overfullrule=0pt
+
+\begin{document}
+
+\pretitle{Demo: Uso de un agente Claude Code}
+\title{The Legend of Zelda: el próximo título de la saga}
+\subtitle{Una presentación generada con Claude}
+\author{Jesús Leonardo Cárdenas Martínez}
+\maketitle
+
+\chapter{Índice}
+\clearpage\pagestyle{empty}\normalsize
+\setcounter{tocdepth}{0}
+\begin{center}
+    {\Large\bfseries\color{trifuerza} Índice}\\[0.03cm]
+    {\color{colorH!60}\rule{0.18\textwidth}{0.7pt}}
+\end{center}
+\vspace{0.08cm}
+\makeatletter
+\newcounter{idx@no}\setcounter{idx@no}{0}
+\renewcommand*\l@chapter[2]{%
+  \stepcounter{idx@no}%
+  \noindent
+  $\vcenter{\hbox{\tikz\node[fill=colorH, text=colorA, minimum size=4.5mm, inner sep=0pt,
+      rounded corners=1.2pt, font=\scriptsize\bfseries] {\theidx@no};}}$%
+  \hspace{1.5mm}%
+  \parbox[t]{\dimexpr\linewidth-6mm\relax}{\color{colorE}\bfseries\footnotesize #1}%
+  \par\vspace{0.6mm}}
+\renewcommand*\l@section[2]{}
+\begin{multicols}{2}
+\@starttoc{toc}
+\end{multicols}
+\makeatother
+\clearpage\pagestyle{fancy}
+
+\chapter{¿Qué es The Legend of Zelda?}
+\section{Contexto de la saga}
+\begin{itemize}
+    \item Serie de videojuegos de Nintendo creada por Shigeru Miyamoto y Takashi Tezuka (1986).
+    \item Mezcla exploración de mundo abierto, resolución de puzles y combate en tiempo real.
+    \item Cada entrega reinterpreta la mitología de Hyrule: Link, Zelda y Ganon(dorf).
+    \item Últimas entregas mayores: \textit{Breath of the Wild} (2017) y \textit{Tears of the Kingdom} (2023), ambas con impacto enorme en el diseño de mundo abierto.
+\end{itemize}
+
+\section{¿Por qué importa la nueva entrega?}
+\begin{itemize}
+    \item Cada salto generacional de Zelda ha redefinido un género (Ocarina of Time $\to$ cámara 3D y lock-on; BotW $\to$ open-world físico).
+    \item La comunidad especula sobre el siguiente paso: nuevo hardware, nueva escala de mundo, nuevas mecánicas de físicas.
+    \item Sirve como buen ejemplo de \textbf{tema libre} para esta demo: nada que ver con el proyecto de formaciones, solo para mostrar el flujo de trabajo del agente.
+\end{itemize}
+
+\chapter{Lo que se especula del próximo Zelda}
+\section{Rumores y pistas públicas}
+\begin{itemize}
+    \item Posible continuación directa de la trilogía Sky/Surface/Depths de \textit{Tears of the Kingdom}.
+    \item Rumores de mayor densidad de mundo y clima dinámico, aprovechando el salto a Nintendo Switch 2.
+    \item Posible regreso a una escala temporal distinta (pasado remoto o futuro lejano de Hyrule).
+    \item Continuidad del motor de físicas tipo Ultramano/Fusión, pero con mecánicas nuevas aún no reveladas oficialmente.
+\end{itemize}
+
+\section{Elementos que la comunidad espera}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Elemento} & \textbf{Expectativa} \\
+\midrule
+Mundo & Más vertical, con nuevas regiones de Hyrule \\
+Combate & Mayor variedad de armas y fusiones \\
+Mazmorras & Regreso a diseño más clásico, menos genérico \\
+Narrativa & Papel más activo de Zelda como jugable \\
+Técnico & Resolución/estabilidad mejoradas en Switch 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\chapter{Identidad visual: verde Hyrule y dorado Trifuerza}
+\section{Paleta usada en esta presentación}
+\begin{itemize}
+    \item \textcolor{colorA}{\rule{0.4cm}{0.4cm}} \texttt{colorA} — verde bosque muy oscuro (fondo profundo).
+    \item \textcolor{colorC}{\rule{0.4cm}{0.4cm}} \texttt{colorC} — verde Hyrule medio (paneles).
+    \item \textcolor{colorE}{\rule{0.4cm}{0.4cm}} \texttt{colorE} — verde claro (texto de énfasis).
+    \item \textcolor{colorH}{\rule{0.4cm}{0.4cm}} \texttt{colorH / trifuerza} — dorado (acentos, títulos, iconos).
+\end{itemize}
+\vspace{0.3cm}
+\breaktext[colorH]{\textcolor{colorH}{\bfseries \textquotedbl It's dangerous to go alone\textquotedbl}}
+
+\chapter{Cierre}
+\section{Resumen}
+\begin{itemize}
+    \item Esta presentación es una \textbf{demo} para mostrar el uso de un agente Claude Code generando documentos LaTeX con un estilo reutilizado.
+    \item Se copió la plantilla \texttt{antclass} de \textit{Seminario IV} y se re-tematizó con la paleta verde/dorado de Zelda.
+    \item El contenido es informativo/especulativo sobre el próximo título de la saga, sin datos oficiales confirmados por Nintendo.
+\end{itemize}
+
+\closing
+
+\end{document}

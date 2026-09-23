@@ -1,0 +1,32 @@
+
+\newpage
+\section{Generación de la trayectoria}
+\subsection{Spline de Catmull-Rom}
+
+A partir de una \textbf{secuencia de metas} $\{\mathbf{x}_{goal}^{k}\}_{k=1}^{m}$, se describe la trayectoria del \textbf{punto centroide} $\mathbf{x}_v$ que representa a la formación como cuerpo rígido~\cite{zhen2022formation}. Esto mediante una spline de Catmull-Rom.
+
+
+\vspace{-0.1cm}
+\begin{center}
+\begin{tikzpicture}[
+  scale=0.95, every node/.style={scale=0.95},
+  font=\fontfamily{ptm}\selectfont\normalsize,
+]
+  \coordinate (P1) at (0,0);
+  \coordinate (P2) at (1.6,1.3);
+  \coordinate (P3) at (3.4,0.3);
+  \coordinate (P4) at (4.8,1.7);
+
+  \draw[line width=1.3pt, colorH] plot[smooth, tension=0.7] coordinates {(P1) (P2) (P3) (P4)};
+
+  \foreach \p in {P1,P2,P3,P4} {
+    \fill (\p) circle (1.6pt);
+  }
+  \node[below] at (P1) {$\mathbf{x}_{goal}^1$};
+  \node[above] at (P2) {$\mathbf{x}_{goal}^2$};
+  \node[below] at (P3) {$\mathbf{x}_{goal}^3$};
+  \node[above] at (P4) {$\mathbf{x}_{goal}^4$};
+\end{tikzpicture}
+\captionof{figure}{Trayectoria $\mathbf{x}_v(t)$ generada a partir de cuatro metas.}
+\label{fig:spline_metas}
+\end{center}

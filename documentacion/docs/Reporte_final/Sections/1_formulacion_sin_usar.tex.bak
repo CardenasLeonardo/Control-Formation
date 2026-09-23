@@ -1,0 +1,18 @@
+\section{Formulación del Problema}
+\label{sec:formulacion}
+
+Sea $\mathcal{S} = \{0, 1, \ldots, n\}$ un grupo de robots móviles de tracción diferencial que navega en $\mathbb{R}^2$ en presencia de obstáculos estáticos $\mathcal{O}^s \subset \mathbb{R}^2$ y dinámicos $\mathcal{O}^d(t) \subset \mathbb{R}^2$, manteniendo una formación $\{\mathbf{p}_i^\ast(t)\}_{i \in \mathcal{S}}$ y alcanzando una secuencia de metas $\{\mathbf{g}_k\}_{k=1}^{m}$.
+
+Se busca diseñar una ley de control $\mathbf{u}_i$, $\forall i \in \mathcal{S}$, que garantice:
+
+\begin{equation}
+    \begin{gathered}
+        \lim_{t\to\infty} \|\mathbf{p}_i(t) - \mathbf{p}_i^\ast(t)\| = 0, \\
+        \mathbf{p}_i(t) \notin \mathcal{O}^s \cup \mathcal{O}^d(t), \\
+        \lim_{t\to\infty} \|\mathbf{x}_v(t) - \mathbf{g}_m\| = 0,
+    \end{gathered}
+    \label{eq:problema}
+\end{equation}
+
+\noindent donde $\mathbf{x}_v(t)$ es la posición del centroide de la formación, tratada como cuerpo rígido.
+

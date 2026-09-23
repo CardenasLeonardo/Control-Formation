@@ -1,0 +1,117 @@
+\section{Resultados de Simulación}
+\label{sec:resultados}
+
+La estrategia propuesta fue validada en Gazebo bajo un marco de trabajo ROS2, con robots de tracción diferencial desplegados en un espacio de trabajo plano. Se evalúan seis escenarios de complejidad creciente, cada uno incorporando un componente adicional de la estrategia completa: los primeros cuatro sin obstáculos, para aislar el efecto de la Estructura Virtual y el spline sobre el error de formación; los últimos dos con el módulo de Bordeo activo.
+
+Cada escenario se presenta con dos gráficas: las trayectorias de los robots en el plano $x$--$y$ (izquierda) y el error de formación en función del tiempo (derecha). En los cuatro primeros escenarios se grafica el error promedio del grupo, con una banda sombreada de $\pm 1$ desviación estándar entre los seguidores: una banda angosta indica que los agentes convergen de forma cohesionada con errores similares, mientras que una banda ancha revela que algunos se rezagan más que otros. En los dos escenarios con bordeo se grafica en cambio el error individual de cada robot, sin promediar, para poder distinguir qué agente está bordeando en cada instante.
+
+\subsection{Seguimiento de Líder}
+
+Caso base del protocolo de consenso: un robot líder recorre una secuencia de metas mientras los seguidores convergen hacia él con offsets nulos ($\mathbf{o}_i = \mathbf{0}$), es decir, sin mantener una geometría definida. No hay Estructura Virtual ni generación de trayectoria; la referencia es directamente la posición física del líder.
+
+Los seguidores alcanzan al líder y lo acompañan durante todo el recorrido (Figura~\ref{fig:consenso_lider}), pero al no existir offsets individuales convergen todos hacia el mismo punto, sin conservar una configuración espacial entre ellos.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/consenso_lider_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/consenso_lider_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Seguimiento de líder. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a la posición del líder (derecha). La banda sombreada es $\pm 1$ desviación estándar.}
+    \label{fig:consenso_lider}
+\end{figure}
+
+\subsection{Formación en V con Líder Físico}
+
+Derivado del caso anterior, se introducen offsets $\mathbf{o}_i$ para que cada seguidor ocupe una posición fija dentro de una formación en V. La referencia sigue siendo el líder físico, pero ahora cada robot persigue su ancla ideal dentro de la geometría en lugar del punto común.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/formacion_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/formacion_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Formación en V con líder físico. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a su ancla ideal (derecha). La banda sombreada es $\pm 1$ desviación estándar.}
+    \label{fig:formacion}
+\end{figure}
+
+Como muestra la Figura~\ref{fig:formacion}, la formación se mantiene con un error medio de $0.24$ m, y la banda de dispersión permanece estrecha: los cuatro seguidores conservan su posición relativa de forma homogénea. Sin embargo, la dependencia del líder físico limita la trayectoria a la que el grupo puede responder.
+
+\subsection{Estructura Virtual}
+
+Se sustituye el líder físico por una Estructura Virtual que genera la trayectoria del grupo como cuerpo rígido, eliminando la dependencia de un robot líder. En este caso, la trayectoria de referencia es un cuadrado, cuyos giros bruscos no respetan las capacidades cinemáticas de los robots y propagan un efecto de látigo hacia los seguidores.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Estructura Virtual. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar (derecha). El error promedio presenta picos pronunciados en los giros, y la banda de dispersión se ensancha, evidenciando el efecto de látigo sobre los seguidores.}
+    \label{fig:vs_cuadrada}
+\end{figure}
+
+En la Figura~\ref{fig:vs_cuadrada} el error medio asciende a $0.52$ m, y la banda de dispersión se ensancha en cada esquina: los robots de los extremos de la V se rezagan mientras los cercanos al vértice mantienen su posición.
+
+\clearpage
+\subsection{Estructura Virtual con Spline}
+
+Se incorpora la spline de Catmull-Rom~\eqref{eq:catmull_rom} como generador de trayectoria, que produce referencias suaves que respetan las capacidades cinemáticas del grupo. La Estructura Virtual permanece, pero su referencia ahora es continua y diferenciable, eliminando el efecto de látigo sin modificar el consenso ni la ley de control.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_noble_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_noble_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Estructura Virtual con spline. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar (derecha). El error promedio se reduce y la banda de dispersión permanece estrecha durante todo el recorrido.}
+    \label{fig:vs_spline}
+\end{figure}
+
+Como se aprecia en la Figura~\ref{fig:vs_spline}, el error medio desciende de $0.52$ m a $0.37$ m, y la banda de dispersión se mantiene estrecha: los cinco agentes conservan su posición relativa sin los rezagos del escenario anterior.
+
+\subsection{Estructura Virtual con Bordeo de Obstáculos}
+
+Se incorpora el módulo de Bordeo descrito en la Sección~\ref{sec:bordeo} sobre un tramo recto de $50$ m con un obstáculo colocado directamente sobre la trayectoria de dos de los cinco robots. A diferencia de los escenarios anteriores, aquí el error de formación no debe leerse como una medida de desempeño a minimizar en todo momento, sino como evidencia de que el mecanismo de bordeo y reincorporación se activa y se resuelve correctamente.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Pics/vs_formacion_bordeo_resultados.pdf}
+    \caption{Estructura Virtual con Bordeo de Obstáculos. Trayectorias de los robots (izquierda) y evolución del error de formación de cada robot respecto a su ancla ideal (derecha). Los dos robots cuya ruta cruza el obstáculo (verde y naranja) se desvinculan del consenso al entrar en bordeo, alcanzando un error temporal de hasta $12.7$ m mientras el resto de la formación continúa avanzando; ambos convergen de vuelta a un error cercano a cero al reincorporarse, sin intervención de los demás agentes.}
+    \label{fig:vs_bordeo}
+\end{figure*}
+
+La Figura~\ref{fig:vs_bordeo} muestra el efecto esperado: mientras los robots bloqueados bordean el obstáculo, su error respecto a la posición ideal, que continúa desplazándose con la formación, crece de forma transitoria, alcanzando un pico de $12.7$ m; el resto de los robots, no bloqueados, mantiene un error bajo durante todo ese intervalo. Al activarse el criterio de dirección libre de la Ecuación~\eqref{eq:direccion_libre}, cada robot bloqueado retoma su anclaje a la formación y el error decae de vuelta a valores comparables a los de sus compañeros, sin que la formación completa haya tenido que detenerse ni esperar al rezagado.
+
+\subsection{Circuito Extendido con Obstáculos Dispersos y Móviles}
+
+Como prueba de robustez, se somete la estrategia completa al mismo circuito perimetral de la Sección~\ref{sec:formulacion}, ahora escalado al doble de extensión, con metas a $10$ m del centro en lugar de $5$ m, con cinco obstáculos estáticos dispersos, uno por cada tramo del circuito, y tres obstáculos móviles con desplazamiento senoidal que cruzan la trayectoria a intervalos regulares.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Pics/vs_formacion_obstaculos_resultados.pdf}
+    \caption{Circuito extendido con obstáculos dispersos y móviles. Trayectorias de los robots durante varias vueltas al circuito (izquierda) y evolución del error de formación de cada robot (derecha). Cada pico corresponde a un encuentro con un obstáculo estático o móvil; el robot afectado (distinto en cada encuentro) se recupera en cada caso sin que el resto de la formación se detenga.}
+    \label{fig:vs_obstaculos}
+\end{figure*}
+
+La Figura~\ref{fig:vs_obstaculos} exhibe varios picos de error, cada uno correspondiente a un encuentro distinto con alguno de los ocho obstáculos repartidos por el circuito, con un máximo de $10.0$ m. A diferencia del escenario anterior, aquí el bordeo se repite en múltiples ocasiones y sobre distintos robots a lo largo de la simulación, incluyendo encuentros con obstáculos en movimiento, cuya restricción activa en el PVA cambia con el tiempo. En todos los casos observados el robot afectado se recupera antes del siguiente encuentro, sin que se presenten bloqueos encadenados entre agentes ni interrupciones del avance del grupo.

@@ -1,0 +1,31 @@
+\nomenclature {
+\begin{longtable}{ll}
+\textbf{$\mathcal{S}$} & Conjunto de robots del sistema multi-robot\tabularnewline
+\textbf{$n$} & Número de robots del sistema\tabularnewline
+\textbf{$\mathbf{q}_i = [x_i,\,y_i,\,\theta_i]^\top$} & Configuración (postura) del robot $i$\tabularnewline
+\textbf{$v_i,\, \omega_i$} & Velocidades lineal y angular del robot $i$\tabularnewline
+\textbf{$\mathbf{u}_i = [v_i,\,\omega_i]^\top$} & Señal de control aplicada al robot $i$\tabularnewline
+\textbf{$\mathbf{u}_{ref_i}$} & Señal de referencia calculada por la Ley de Control\tabularnewline
+\textbf{$\mathbf{u}_i^\ast$} & Velocidad segura calculada por el PVA\tabularnewline
+\textbf{$\mathcal{O}^s$} & Conjunto de obstáculos estáticos, $\mathcal{O}^s \subset \mathbb{R}^2$\tabularnewline
+\textbf{$\mathcal{O}^d(t)$} & Conjunto de obstáculos dinámicos, $\mathcal{O}^d(t) \subset \mathbb{R}^2$\tabularnewline
+\textbf{$\mathcal{O}_i(t)$} & Obstáculos detectados por el robot $i$ mediante LiDAR\tabularnewline
+\textbf{$r_s$} & Radio de detección del LiDAR\tabularnewline
+\textbf{$d_k,\,\phi_k$} & Distancia y ángulo del $k$-ésimo punto de obstáculo detectado\tabularnewline
+\textbf{$\{\mathbf{g}_k\}_{k=1}^{m}$, $\{\mathbf{x}_{goal}^k\}_{k=1}^{m}$} & Secuencia de metas de la formación\tabularnewline
+\textbf{$\mathbf{x}_v(t)$} & Trayectoria del centroide de la formación (Estructura Virtual)\tabularnewline
+\textbf{$\theta_v$} & Orientación de la formación, tangente a $\mathbf{x}_v(t)$\tabularnewline
+\textbf{$\mathbf{o}_i$} & Offset del robot $i$ respecto al centroide de la formación\tabularnewline
+\textbf{$\mathbf{x}_{v_i}$} & Posición deseada absoluta del robot $i$ dentro de la formación\tabularnewline
+\textbf{$R(\theta)$} & Matriz de rotación en el plano\tabularnewline
+\textbf{$\mathcal{N}_i$} & Conjunto de vecinos del robot $i$\tabularnewline
+\textbf{$r_c$} & Radio de comunicación entre robots\tabularnewline
+\textbf{$\mathcal{G}(t)$} & Grafo dinámico de comunicación\tabularnewline
+\textbf{$\beta$} & Peso de la atracción a la referencia virtual en el consenso\tabularnewline
+\textbf{$\mathbf{e}_i$} & Error de consenso del robot $i$\tabularnewline
+\textbf{$a_i,\,\alpha_i$} & Distancia y ángulo del error, en coordenadas polares\tabularnewline
+\textbf{$k_1,\,k_2$} & Ganancias de la ley de control no holonómica\tabularnewline
+\textbf{$A_i,\,B_i,\,C_i$} & Coeficientes de la restricción lineal de velocidades del PVA\tabularnewline
+\textbf{PVA} & Polígono de Velocidades Admisibles\tabularnewline
+\end{longtable}
+}

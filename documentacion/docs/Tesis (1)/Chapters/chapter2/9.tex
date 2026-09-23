@@ -1,0 +1,51 @@
+\section{Consenso}
+
+El consenso es un concepto fundamental en el estudio de sistemas multiagente y se refiere a la capacidad de un conjunto de agentes de alcanzar un acuerdo sobre determinadas variables de interés mediante interacciones locales. Dichas variables pueden representar estados físicos, referencias de movimiento, velocidades, orientaciones o errores relativos, dependiendo de la tarea a realizar. El interés en los algoritmos de consenso radica en que permiten generar comportamientos colectivos coherentes sin la necesidad de una autoridad central, favoreciendo esquemas escalables, robustos y distribuidos \cite{olfati2007consensus}.
+
+Desde una perspectiva teórica, los algoritmos de consenso se apoyan en herramientas del álgebra lineal, la teoría de grafos y los sistemas dinámicos. La interacción entre los agentes se modela típicamente mediante un grafo, donde los nodos representan agentes y las aristas describen las relaciones de comunicación o percepción. Bajo ciertas condiciones sobre la conectividad del grafo, es posible garantizar que las dinámicas de consenso conduzcan a la convergencia de los estados de los agentes hacia un valor común \cite{ren2005survey}.
+
+\subsection{Protocolo de consenso}
+
+Un protocolo de consenso es una regla de interacción que define la forma en que cada agente de un sistema multiagente actualiza su estado o su señal de control a partir de la información disponible de su entorno local o de sus agentes vecinos. En esencia, un protocolo de consenso establece una ley dinámica que, bajo ciertas condiciones, permite que un conjunto de agentes alcance un acuerdo colectivo sin la necesidad de un coordinador central \cite{olfati2007consensus,ren2005survey}.
+
+Desde el punto de vista del control, un protocolo de consenso puede interpretarse como una ley de retroalimentación distribuida, en la cual la evolución del estado de cada agente depende únicamente de las diferencias relativas con respecto a sus vecinos. Esta característica resulta particularmente atractiva en sistemas robóticos, ya que favorece arquitecturas escalables, tolerantes a fallas y compatibles con restricciones de comunicación local \cite{bullo2009distributed}.
+
+En robótica móvil, los protocolos de consenso se emplean para inducir comportamientos colectivos tales como alineamiento, sincronización, navegación en formación y seguimiento de líderes. En estos casos, las variables sobre las cuales se busca alcanzar consenso pueden corresponder a posiciones relativas, velocidades, orientaciones o errores de seguimiento, dependiendo de la tarea específica \cite{oh2015survey}.
+
+Formalmente, un protocolo de consenso puede expresarse como una dinámica distribuida de la forma
+\[
+\dot{x}_i = u_i, \quad
+u_i = \sum_{j \in \mathcal{N}_i} a_{ij}(x_j - x_i),
+\]
+donde \( x_i \) representa el estado del agente \( i \), \( u_i \) es la señal de control asociada al protocolo, \( \mathcal{N}_i \) denota el conjunto de vecinos del agente \( i \) y \( a_{ij} \) son coeficientes que modelan la intensidad de la interacción entre agentes. Bajo condiciones adecuadas sobre la conectividad del grafo de interacción, este tipo de protocolo garantiza la convergencia de los agentes hacia un acuerdo común \cite{olfati2004consensus}.
+
+No obstante, en aplicaciones robóticas reales, la implementación directa de protocolos de consenso se ve condicionada por las restricciones cinemáticas de los agentes, la presencia de obstáculos y las limitaciones de percepción. En particular, cuando los agentes son robots móviles no holonómicos, resulta necesario integrar el protocolo de consenso con leyes de control y mecanismos de planificación de movimiento que respeten dichas restricciones. Esta necesidad motiva el desarrollo de enfoques híbridos que combinen consenso con estrategias de navegación y evasión de obstáculos, como las abordadas en el presente trabajo.
+
+
+\subsubsection{Consenso promedio y protocolos básicos}
+
+Uno de los esquemas más estudiados es el consenso promedio, donde cada agente actualiza su estado como una combinación ponderada de las diferencias con respecto a sus vecinos. Este tipo de protocolo puede expresarse mediante dinámicas del tipo
+\[
+\dot{x}_i = \sum_{j \in \mathcal{N}_i} (x_j - x_i),
+\]
+y constituye la base de numerosos algoritmos de coordinación y sincronización. Bajo supuestos de conectividad adecuada, estas dinámicas garantizan la convergencia al promedio inicial de los estados de los agentes \cite{olfati2004consensus}.
+
+Aunque estos modelos resultan conceptualmente simples, su importancia radica en que establecen los fundamentos para el diseño de estrategias más complejas de cooperación, incluyendo navegación coordinada, formación y seguimiento de referencias.
+
+\subsubsection{Consenso líder--seguidores}
+
+En aplicaciones robóticas, resulta común considerar estructuras de consenso del tipo líder--seguidores, donde uno o más agentes actúan como referencias para el resto del grupo. En este esquema, el líder impone una trayectoria o estado deseado, mientras que los seguidores ajustan su comportamiento para mantener una relación definida con respecto a dicho líder \cite{ren2007information}.
+
+El consenso líder--seguidores es particularmente relevante para problemas de navegación en formación, ya que permite desacoplar la generación de la referencia global del problema de coordinación local. Sin embargo, garantizar la convergencia del grupo en presencia de perturbaciones, restricciones cinemáticas y obstáculos continúa siendo un desafío activo de investigación.
+
+\subsubsection{Consenso y robótica móvil}
+
+La aplicación de algoritmos de consenso en robótica móvil ha permitido abordar problemas como la coordinación de vehículos autónomos, la navegación en formación y el control cooperativo. No obstante, muchos de los resultados teóricos clásicos asumen modelos simplificados de los agentes, frecuentemente descritos como integradores simples o sistemas holonómicos, lo cual limita su aplicabilidad directa a plataformas reales \cite{fax2004information}.
+
+En el caso de robots móviles diferenciales, las restricciones no holonómicas introducen complejidades adicionales, ya que las variables sobre las cuales se busca alcanzar consenso no pueden ser controladas de manera independiente. Esto ha motivado el desarrollo de enfoques que combinan consenso con leyes de control cinemático y estrategias de planificación de movimiento compatibles con dichas restricciones \cite{bullo2009distributed}.
+
+\subsubsection{Consenso y evasión de obstáculos}
+
+A pesar de los avances en consenso para navegación y formación, la integración explícita de mecanismos de evasión de obstáculos dentro de esquemas de consenso descentralizados sigue siendo un problema abierto. En muchos trabajos, la evasión se trata como un módulo adicional, frecuentemente basado en campos potenciales artificiales, lo que puede generar conflictos con los objetivos de consenso y afectar la estabilidad del grupo \cite{oh2015survey}.
+
+Esta separación entre coordinación y seguridad motiva la exploración de enfoques alternativos que permitan integrar la evasión de obstáculos directamente en el espacio de control del sistema, manteniendo la descentralización y respetando las restricciones cinemáticas de los agentes. En este sentido, el uso de métodos como el Polígono de Velocidades Admisibles ofrece una vía prometedora para acoplar consenso y evasión de obstáculos de manera coherente, particularmente en escenarios multi-robot con robots no holonómicos.

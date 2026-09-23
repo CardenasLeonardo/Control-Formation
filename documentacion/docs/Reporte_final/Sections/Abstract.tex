@@ -1,0 +1,10 @@
+\begin{abstract}
+Este artículo presenta una estrategia de control distribuido para la navegación en formación de sistemas multi-agente compuestos por robots móviles de tracción diferencial, con evasión de obstáculos estáticos y móviles.
+
+La formación completa se trata como un cuerpo rígido cuyo movimiento se planea de forma independiente al de cada robot, mientras que el mantenimiento de la posición de cada agente dentro de ella se resuelve mediante un protocolo de consenso que combina el acuerdo local entre vecinos con el anclaje a dicha referencia.
+La velocidad resultante se traduce en un comando de movimiento mediante una ley de control que preserva las restricciones cinemáticas no holonómicas del modelo diferencial, y la evasión de obstáculos se incorpora como una representación anisotrópica del entorno, construida a partir de mediciones LiDAR sobre el espacio de velocidades del robot.
+
+Cuando un robot queda bloqueado por un obstáculo que su referencia de formación no logra rodear, un módulo de bordeo individual lo desvincula temporalmente del consenso de sus vecinos, evitando que la formación se detenga a esperarlo, y lo reincorpora en cuanto la dirección hacia su posición ideal deja de estar obstruida, mediante un criterio geométrico que no depende de que dicha posición permanezca fija, condición que la reincorporación mediante una función de Lyapunov clásica requeriría.
+
+Se validan seis escenarios en simulación bajo Gazebo y ROS2, de complejidad creciente: seguimiento de líder, formación en V con líder físico, formación en V con Estructura Virtual, formación en V con Estructura Virtual con spline, bordeo individual sobre un obstáculo estático, y un circuito extendido con obstáculos dispersos y móviles. Los resultados, incluyendo métricas cuantitativas del error de formación, demuestran la convergencia de los agentes hacia los objetivos deseados y la recuperación autónoma tras cada bordeo.
+\end{abstract}

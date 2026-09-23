@@ -1,0 +1,72 @@
+\newpage
+
+PVA recibe $u_{ref_i}$ de la Ley de Control y resuelve la velocidad segura más cercana a la referencia, sujeta a las restricciones de todos los obstáculos:
+
+\noindent
+\begin{minipage}[c]{0.42\textwidth}
+\begin{equation*}
+    u_i^* = \operatorname*{arg\,min}_{u} \|u - u_{ref_i}\|^2
+\end{equation*}
+\vspace{-0.3cm}
+\begin{equation*}
+    \text{s.a.} \quad A_i v + B_i \omega \leq C_i.
+\end{equation*}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.54\textwidth}
+\centering
+\begin{tikzpicture}[
+  scale=0.85, every node/.style={scale=0.85},
+  font=\fontfamily{ptm}\selectfont\small,
+  >={Stealth[length=2mm]},
+]
+  % --- Caja de límites de velocidad ---
+  \coordinate (BL) at (-1.6,-1.6);
+  \coordinate (BR) at ( 1.6,-1.6);
+  \coordinate (TR) at ( 1.6, 1.6);
+  \coordinate (TL) at (-1.6, 1.6);
+
+  % --- Misma restricción de la diapositiva anterior (esquina
+  % superior-derecha, pendiente negativa) ---
+  \coordinate (E1) at ( 1.6, 0.5);
+  \coordinate (E2) at ( 0.5, 1.6);
+  \coordinate (D1) at ( 1.9, 0.2);
+  \coordinate (D2) at ( 0.2, 1.9);
+
+  \begin{scope}
+    \clip (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+    \fill[pattern=north east lines, pattern color=colorH!55] (BL) rectangle (TR);
+  \end{scope}
+  \draw[colorH] (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+
+  % --- Ejes ---
+  \draw[->] (-2.0,0) -- (2.1,0) node[right]{$v$};
+  \draw[->] (0,-2.0) -- (0,2.1) node[above]{$\omega$};
+
+  % --- Límites ---
+  \draw[dashed] (BL) -- (TL);
+  \draw[dashed] (TL) -- (TR);
+  \draw[dashed] (BL) -- (BR);
+  \draw[dashed] (BR) -- (TR);
+  \node[left]  at (-1.6,1.6)  {$\omega_{max}$};
+  \node[left]  at (-1.6,-1.6) {$-\omega_{max}$};
+  \node[below] at (-1.6,-1.75) {$-v_{max}$};
+  \node[below] at (1.6,-1.75)  {$v_{max}$};
+
+  % --- Restricción del obstáculo ---
+  \draw[thick] (D1) -- (D2);
+
+  % --- u_ref (bloqueado, dentro de la región prohibida) ---
+  \fill[red] (1.15,1.35) circle (1.6pt);
+  \node[above, yshift=0.15cm] at (1.15,1.35) {$\mathbf{u}_{ref_i}$};
+
+  % --- u* (proyección sobre la recta de restricción, ya factible) ---
+  \fill (0.95,1.15) circle (1.6pt);
+  \node[below left, xshift=-0.03cm, yshift=0.02cm] at (0.95,1.15) {$\mathbf{u}_i^*$};
+
+  % --- Línea punteada mostrando la proyección ---
+  \draw[dashed, gray] (1.15,1.35) -- (0.95,1.15);
+\end{tikzpicture}
+\captionof{figure}{$u_i^*$: proyección segura de $u_{ref_i}$ sobre la región admisible.}
+\label{fig:pva_optimizacion}
+\end{minipage}

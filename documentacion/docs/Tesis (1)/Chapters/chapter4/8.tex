@@ -1,0 +1,12 @@
+\subsection{Evasión de obstáculos con PVA}
+
+Finalmente, se evalúa la integración del Polígono de Velocidades Admisibles: un robot recorre un circuito cuadrado esquivando cuatro obstáculos, con el PVA proyectando en cada ciclo la velocidad de referencia sobre la región admisible del espacio $[v,\omega]$ (Figura~\ref{fig:demo_pva_finales_tesis}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{Pics/demo_pva_finales.pdf}
+\caption{Trayectoria del robot esquivando los cuatro obstáculos del circuito.}
+\label{fig:demo_pva_finales_tesis}
+\end{figure}
+
+El robot completa el circuito sin colisiones, desviándose de la trayectoria nominal únicamente en la vecindad de cada obstáculo y retomando la ruta original una vez despejado el paso, lo que confirma que la restricción lineal impuesta por el PVA sobre el espacio de velocidades es suficiente para garantizar evasión segura sin comprometer la restricción no holonómica del robot.

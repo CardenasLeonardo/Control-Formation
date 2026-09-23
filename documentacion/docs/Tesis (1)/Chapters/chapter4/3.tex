@@ -1,0 +1,12 @@
+\subsection{Consenso con seguimiento de líder}
+
+En este escenario, un robot líder recorre una serie de metas mientras los seguidores lo persiguen mediante consenso ponderado, sin anclas de formación (Figura~\ref{fig:consenso_lider_finales_tesis}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{Pics/consenso_lider_finales.pdf}
+\caption{Trayectorias y evolución del error de cada seguidor respecto a la posición del líder.}
+\label{fig:consenso_lider_finales_tesis}
+\end{figure}
+
+Los seguidores mantienen un error acotado respecto al líder a lo largo de toda la trayectoria, validando la componente de acoplamiento a una referencia móvil del protocolo de consenso antes de incorporar offsets de formación.

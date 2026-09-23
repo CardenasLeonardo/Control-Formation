@@ -1,0 +1,111 @@
+La metodología propuesta en este trabajo tiene como objetivo el diseño, integración y validación de un esquema de navegación cooperativa para un sistema multi-robot compuesto por agentes móviles diferenciales no holonómicos. El enfoque adoptado combina una \textit{estructura virtual}, un protocolo de \textit{consenso}, una \textit{ley de control} no holonómica y el \textit{Polígono de Velocidades Admisibles} (PVA) como mecanismo de evasión de obstáculos.
+
+\section{Metodología propuesta}
+
+La metodología se estructura de manera modular, permitiendo analizar por separado cada uno de los componentes del sistema y, posteriormente, integrarlos en una arquitectura coherente (Figura~\ref{fig:pipeline_metodologia}) que induzca un comportamiento colectivo deseado.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+      scale=0.9, every node/.style={scale=0.9},
+      font=\fontfamily{ptm}\selectfont\scriptsize,
+      >={Stealth[length=2mm]},
+      block/.style={draw, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+    ]
+      % --- Estructura Virtual ---
+      \node[block] (VS) {Estructura\\Virtual};
+
+      % --- Metas a alcanzar (entrada externa) ---
+      \node[coordinate, left=1.1cm of VS] (MetasIn) {};
+      \draw[->] (MetasIn) -- node[above]{$\{\mathbf{x}_{goal}^k\}$} node[below]{$[x,y]$} (VS);
+
+      % --- Formación Ideal saliendo de VS ---
+      \node[block, above=1.1cm of VS] (EV) {Formación\\Ideal};
+      \draw[->] (VS) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVS2EV) {\itshape virtual\_structure} (EV);
+      \node[below=0pt of labVS2EV, inner sep=1pt] {$[x_v,y_v,\theta_v]$};
+
+      % --- Pipeline principal ---
+      \node[block, right=1.1cm of VS] (C)   {Consenso};
+      \node[block, right=1.1cm of C]  (LC)  {Ley de\\Control};
+      \node[block, right=1.1cm of LC] (PVA) {PVA};
+      \node[block, right=1.1cm of PVA] (Bot) {Robot};
+
+      % --- Aire (vecindad) ---
+      \node[block, above=1.1cm of C] (Aire) {Aire};
+
+      % --- LiDAR ---
+      \node[block, above=1.1cm of PVA] (LiDAR) {LiDAR};
+      \draw[->] (LiDAR) -- node[right]{rangos} (PVA);
+
+      % --- Flechas principales del pipeline ---
+      \draw[->] (VS)  -- node[above]{$x_v$} node[below]{$[o_{i_x},o_{i_y}]$} (C);
+      \draw[->] (C)   -- node[above]{$\mathbf{e}_i$} node[below]{$[e_x,e_y]$} (LC);
+      \draw[->] (LC)  -- node[above]{$u_{ref_i}$} node[below]{$[v_i,\omega_i]$} (PVA);
+      \draw[->] (PVA) -- node[above]{$u_i^*$} node[below]{$[v_i^*,\omega_i^*]$} (Bot);
+
+      % --- Aire alimenta al consenso (vecindad) ---
+      \draw[->] (Aire) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVecindad) {\itshape vecindad} (C);
+      \node[below=0pt of labVecindad, inner sep=1pt] {$\mathcal{N}_i$};
+
+      % --- Repetición por agente ---
+      \node[below=0.08cm of LC] (dots) {\normalsize $\boldsymbol{\vdots}$};
+      \node[below=0.03cm of dots] {\itshape $i$-ésimo agente};
+
+      % --- Agrupaciones ---
+      \draw[dashed, colorH] ($(VS.north west)+(-0.2,0.2)$) rectangle ($(VS.south east)+(0.2,-0.2)$);
+      \draw[dashed, colorH] ($(Aire.north west)+(-0.2,0.2)$) rectangle ($(Aire.south east)+(0.2,-0.2)$);
+      \draw[dashed, gray] ($(EV.north west)+(-0.2,0.2)$) rectangle ($(EV.south east)+(0.2,-0.2)$);
+      \draw[dashed, gray] ($(Bot.north west)+(-0.2,0.2)$) rectangle ($(Bot.south east)+(0.2,-0.2)$);
+      \draw[dashed, gray] ($(LiDAR.north west)+(-0.2,0.2)$) rectangle ($(LiDAR.south east)+(0.2,-0.2)$);
+      \draw[dashed, green!60!black] ($(C.north west)+(-0.2,0.2)$) rectangle ($(PVA.south east)+(0.2,-0.2)$);
+    \end{tikzpicture}
+    \caption{Pipeline de la arquitectura propuesta: cada robot $i$ recibe su posición deseada de Estructura Virtual, calcula un error de consenso con sus vecinos, lo convierte en una señal de referencia mediante la Ley de Control, y la filtra con el PVA para evadir obstáculos.}
+    \label{fig:pipeline_metodologia}
+\end{figure}
+
+\subsection{Modelado de los agentes}
+
+Cada agente del sistema multi-robot se modela como un robot móvil diferencial sujeto a restricciones no holonómicas. La configuración del robot $i$ se describe mediante $\mathbf{q}_i = [x_i,\, y_i,\, \theta_i]^\top$, y su movimiento respeta la restricción cinemática
+\begin{equation*}
+    \dot{x}_i \sin\theta_i - \dot{y}_i \cos\theta_i = 0,
+\end{equation*}
+la cual impide desplazamientos laterales instantáneos y condiciona de forma directa el diseño de la ley de control (Sección~\ref{sec:ley_control_metodologia}). Este modelo permite representar de forma realista el movimiento del robot en el plano, al mismo tiempo que mantiene una complejidad adecuada para el análisis y el diseño de estrategias de control distribuido.
+
+\subsection{Estructura virtual}
+
+En lugar de un líder físico al que los demás robots persiguen, la formación se concibe como un \textbf{cuerpo rígido virtual} que se desplaza en el plano~\cite{zhen2022formation}. Dentro del pipeline de la arquitectura, este componente ocupa el primer eslabón (Figura~\ref{fig:pipeline_estructura_virtual}): a partir de una secuencia de metas $\{\mathbf{x}_{goal}^{k}\}_{k=1}^{m}$, se genera mediante una spline de Catmull-Rom la trayectoria del punto centroide $\mathbf{x}_v(t)$ que representa a la formación, así como su orientación $\theta_v$, obtenida como la tangente a la trayectoria evaluada en el mismo instante que $\mathbf{x}_v(t)$ (Figura~\ref{fig:spline_metodologia}).
+
+\PipelineDiagrama{1}{Ubicación de la Estructura Virtual dentro del pipeline de la arquitectura.}{fig:pipeline_estructura_virtual}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+      scale=0.9, every node/.style={scale=0.9},
+      font=\fontfamily{ptm}\selectfont\normalsize,
+    ]
+      \coordinate (P1) at (0,0);
+      \coordinate (P2) at (1.6,1.3);
+      \coordinate (P3) at (3.4,0.3);
+      \coordinate (P4) at (4.8,1.7);
+
+      \draw[line width=1.3pt, blue] plot[smooth, tension=0.7] coordinates {(P1) (P2) (P3) (P4)};
+
+      \foreach \p in {P1,P2,P3,P4} {
+        \fill (\p) circle (1.6pt);
+      }
+      \node[below] at (P1) {$\mathbf{x}_{goal}^1$};
+      \node[above] at (P2) {$\mathbf{x}_v$};
+      \node[below] at (P3) {$\mathbf{x}_{goal}^3$};
+      \node[above] at (P4) {$\mathbf{x}_{goal}^4$};
+
+      \draw[->, thick, red] ($(P2)-0.35*(P3)+0.35*(P1)$) -- ($(P2)+0.35*(P3)-0.35*(P1)$) node[right]{$\theta_v$};
+    \end{tikzpicture}
+    \caption{Trayectoria $\mathbf{x}_v(t)$ generada a partir de cuatro metas, y tangente $\theta_v$ evaluada en el centroide de la formación.}
+    \label{fig:spline_metodologia}
+\end{figure}
+
+Cada robot $i$ tiene asignado un \textit{offset} $\mathbf{o}_i$, un desplazamiento fijo respecto al centroide dentro del cuerpo rígido. Rotado por $\theta_v$, este offset determina la posición deseada absoluta $\mathbf{x}_{v_i}$ del robot dentro de la formación:
+\begin{equation*}
+    \mathbf{x}_{v_i} = \mathbf{x}_v + R(\theta_v)\, \mathbf{o}_i,
+\end{equation*}
+donde $R(\theta_v)$ es la matriz de rotación estándar en el plano. Este mecanismo permite generar formaciones arbitrarias (por ejemplo, una formación en V) simplemente definiendo el conjunto de offsets $\{\mathbf{o}_i\}$, sin acoplar la generación de la trayectoria al problema de coordinación local entre agentes.

@@ -19,7 +19,21 @@
     <!-- Incluir control de Gazebo pasando namespace como propiedad -->
     <xacro:include filename="gazebo_control.xacro"/>
 
-    <!-- Incluir lidar pasando namespace como propiedad -->
-    <xacro:include filename="lidar.xacro"/>
+    <!-- Tipo de LiDAR:
+         - "360" (default) -> lidar.xacro, un único sensor 360° centrado
+           (comportamiento de siempre, sin cambios).
+         - "4x180" -> lidar_4x.xacro, 4 sensores de 180° en los laterales
+           del chassis (frontal/trasero/izq/der), cada uno publicando su
+           propio topic scan_<lado>. Ver pva_v2.build_constraints_multi
+           para cómo se fusionan sus restricciones. -->
+    <xacro:arg name="tipo_lidar" default="360"/>
+    <xacro:property name="tipo_lidar" value="$(arg tipo_lidar)"/>
+
+    <xacro:if value="${tipo_lidar == '4x180'}">
+        <xacro:include filename="lidar_4x.xacro"/>
+    </xacro:if>
+    <xacro:unless value="${tipo_lidar == '4x180'}">
+        <xacro:include filename="lidar.xacro"/>
+    </xacro:unless>
 
 </robot>

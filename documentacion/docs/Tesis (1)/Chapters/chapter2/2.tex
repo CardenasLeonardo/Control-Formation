@@ -1,0 +1,63 @@
+\section{Robot móvil}
+
+Un robot móvil puede definirse como un sistema robótico dotado de capacidades de locomoción que le permiten desplazarse dentro de su entorno sin encontrarse fijo a una base o estructura específica \cite{siegwart2011introduction,siciliano2016robotics}.
+
+Existe una amplia variedad de plataformas robóticas móviles, las cuales pueden diferir según el medio en el que operan, el mecanismo de locomoción empleado y el nivel de autonomía alcanzado. De manera general, pueden clasificarse en robots móviles terrestres, aéreos y acuáticos. Independientemente de su implementación física específica, el comportamiento de un robot móvil puede analizarse a partir de modelos matemáticos que describan su movimiento y su interacción con el entorno.
+
+\subsection{Robots móviles terrestres}
+
+Dentro de este conjunto, los robots móviles terrestres emergen como una de las plataformas más representativas en aplicaciones de robótica de servicio, debido a su simplicidad mecánica, bajo costo y amplia adopción en escenarios reales. Estas plataformas son comúnmente empleadas en tareas de asistencia, transporte, inspección y exploración, donde la interacción con entornos dinámicos y no estructurados es una característica inherente.
+
+En particular, un robot móvil terrestre puede definirse como un sistema robótico capaz de desplazarse sobre una superficie sólida mediante algún mecanismo de locomoción, como ruedas, orugas o patas \cite{siciliano2016robotics}.
+
+Más allá de su implementación física, el estudio riguroso de los robots móviles terrestres requiere abstraer su comportamiento y describirlo mediante modelos matemáticos que permitan analizar, predecir y diseñar su movimiento. Esta abstracción marca una transición importante: el robot deja de verse únicamente como un dispositivo mecánico y pasa a interpretarse como un sistema dinámico, cuya evolución en el tiempo depende de un conjunto de variables de estado y de entradas de control.
+
+\section{Robot móvil visto como sistema dinámico}
+
+Desde la perspectiva del control automático y la teoría de sistemas dinámicos, un robot móvil puede modelarse como un sistema dinámico no lineal, cuya evolución temporal está gobernada por la relación entre sus variables de estado y sus entradas de control. De manera general, un sistema dinámico continuo puede expresarse mediante ecuaciones diferenciales de la forma
+\begin{equation}
+\dot{\mathbf{x}}(t) = f\big(\mathbf{x}(t), \mathbf{u}(t)\big),
+\end{equation}
+donde $\mathbf{x}(t)$ representa el vector de estados del sistema y $\mathbf{u}(t)$ corresponde a las entradas de control.
+
+En el caso de un robot móvil, el vector de estado está asociado a su configuración dentro del entorno de operación, mientras que las entradas de control se relacionan con las acciones generadas por los actuadores responsables del movimiento. Esta formulación abstracta permite describir el comportamiento del robot de manera independiente de su plataforma específica, facilitando el análisis y diseño de algoritmos de control.
+
+Modelar al robot móvil como un sistema dinámico permite estudiar propiedades fundamentales tales como estabilidad, convergencia y respuesta ante perturbaciones, las cuales resultan esenciales para el desarrollo de estrategias de navegación autónoma, evasión de obstáculos y control cooperativo \cite{siciliano2016robotics}.
+
+\subsection{Estado de un robot móvil}
+
+El estado de un sistema se define como el conjunto mínimo de variables que describe completamente su configuración instantánea y que, junto con las entradas de control, permite determinar de manera unívoca su evolución temporal. Esta noción es fundamental en el análisis de sistemas dinámicos y de control, ya que proporciona una representación compacta del comportamiento del sistema sin necesidad de detallar su implementación física \cite{khalil2002nonlinear}.
+
+En el caso de un robot móvil, el estado está asociado a la configuración del robot dentro de su entorno de operación y encapsula la información necesaria para describir su movimiento. Esta representación permite modelar el comportamiento del robot de forma abstracta, facilitando el análisis y el diseño de estrategias de control y navegación \cite{siciliano2016robotics}.
+
+Para los fines del presente trabajo, se considera que el robot móvil opera en un espacio bidimensional, es decir, su movimiento se desarrolla en un entorno modelado como $\mathbb{R}^2$. Bajo esta suposición, el estado del robot describe su configuración en el plano, lo cual resulta suficiente para abordar problemas de navegación, evasión de obstáculos y coordinación multi-robot sin pérdida de generalidad \cite{siegwart2011introduction}.
+
+
+\subsection{Entradas de control}
+
+Las entradas de control representan las variables mediante las cuales es posible influir directamente en la evolución del estado del robot móvil. Estas entradas están asociadas a las acciones generadas por los actuadores del sistema y dependen de la arquitectura mecánica y del tipo de locomoción de la plataforma \cite{khalil2002nonlinear}.
+
+En un modelo matemático, las entradas de control se agrupan en un vector $\mathbf{u}$, el cual puede incluir velocidades, aceleraciones o señales de comando que afectan el movimiento del robot. La relación entre las entradas de control y la variación del estado está determinada por el modelo cinemático o dinámico del sistema, y constituye el objeto de diseño en los problemas de control y navegación autónoma \cite{siciliano2016robotics}.
+
+
+\subsection{Espacio de velocidades}
+
+El espacio de velocidades de un robot móvil se define como el conjunto de todas las velocidades instantáneas que el sistema puede generar a partir de sus entradas de control, considerando tanto su configuración actual como las restricciones impuestas por su mecanismo de locomoción. Este espacio describe las direcciones y magnitudes de movimiento que el robot puede ejecutar en un instante dado \cite{lavalle2006planning}.
+
+Desde una perspectiva cinemática, el espacio de velocidades permite caracterizar el movimiento del robot sin recurrir explícitamente a fuerzas o torques, estableciendo una relación directa entre las entradas de control y la variación temporal del estado. En este sentido, el análisis del espacio de velocidades resulta fundamental para comprender las capacidades de maniobra del robot y las limitaciones asociadas a su movimiento \cite{siegwart2011introduction}.
+
+La estructura del espacio de velocidades está directamente influenciada por las restricciones cinemáticas del sistema, particularmente en robots móviles con restricciones no holonómicas. Como consecuencia, no todas las direcciones de movimiento en el espacio de configuración son accesibles de manera instantánea, lo cual tiene implicaciones directas en el diseño de estrategias de navegación, evasión de obstáculos y control distribuido \cite{murray1994mathematical}.
+
+
+
+\subsection{Restricciones cinemáticas}
+
+El movimiento de un robot móvil no solo está determinado por su estado y sus entradas de control, sino también por un conjunto de restricciones cinemáticas impuestas por su mecanismo de locomoción y por el contacto físico con el entorno. Estas restricciones limitan los movimientos instantáneos que el robot puede realizar y establecen relaciones entre sus velocidades y su configuración.
+
+Desde un punto de vista general, las restricciones cinemáticas pueden expresarse como ecuaciones que relacionan las variables de velocidad del sistema, y constituyen un elemento fundamental en el modelado de robots móviles. Su presencia implica que no todas las trayectorias geométricamente posibles en el espacio de configuración son físicamente realizables por el robot, lo cual influye directamente en el diseño de estrategias de control y navegación.
+
+\subsubsection{Restricciones no holonómicas}
+
+En numerosos robots móviles, las restricciones cinemáticas no pueden integrarse para obtener relaciones algebraicas entre las variables de configuración, dando lugar a las denominadas restricciones no holonómicas. Este tipo de restricciones es característico de plataformas con ruedas que ruedan sin deslizamiento y constituye una propiedad fundamental de muchos robots móviles terrestres \cite{bloch2015nonholonomic}.
+
+La presencia de restricciones no holonómicas implica que el robot no puede desplazarse instantáneamente en direcciones arbitrarias, aun cuando su espacio de configuración sea de dimensión completa. No obstante, estas limitaciones no impiden la controlabilidad del sistema, sino que condicionan la forma en que el movimiento debe ser generado mediante las entradas de control \cite{murray1994mathematical}. Este aspecto será abordado con mayor detalle en la sección dedicada al análisis y modelado del robot móvil diferencial.

@@ -1,0 +1,258 @@
+\section{Estructura Virtual}
+\label{sec:enfoque}
+
+La Estructura Virtual trata a la formación completa como un cuerpo rígido, cuyo movimiento se planea de forma independiente al control individual de cada robot. Esta planeación comprende tres pasos: generar la trayectoria del centroide, obtener su orientación instantánea, y determinar la posición ideal de cada robot dentro de la formación.
+
+\begin{figure*}[!b]
+    \centering
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \VSpanelTrayectoria
+        \subcaption{Trayectoria del centroide.}
+        \label{fig:vs_trayectoria}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \VSpanelTangente
+        \subcaption{Orientación de la formación.}
+        \label{fig:vs_tangente}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \VSpanelOffsets
+        \subcaption{Offsets de los seguidores.}
+        \label{fig:vs_offsets}
+    \end{minipage}
+    \caption{Los tres pasos de la Estructura Virtual sobre una misma secuencia de cuatro metas: la trayectoria $\mathbf{x}_v(t)$ del centroide, su orientación $\theta_v(t)$, y la posición ideal $\mathbf{x}_{v_i}(t)$ de cada seguidor según sus offsets $\mathbf{o}_i$.}
+    \label{fig:estructura_virtual}
+\end{figure*}
+
+\subsection{Generación de la trayectoria}
+
+El centroide describe la trayectoria $\mathbf{x}_v(t)$ a partir de una secuencia de metas $\{\mathbf{x}_{goal}^{k}\}_{k=0}^{m}$ mediante una spline de Catmull-Rom, que a diferencia de otras curvas de interpolación pasa exactamente por cada meta en lugar de solo aproximarse a ella.
+
+La curva se construye por segmentos, uno entre cada par de metas consecutivas. Para que el tramo resulte suave y no forme un vértice al llegar a cada meta, su forma depende de cuatro puntos de control: las dos metas que lo delimitan y sus vecinas inmediatas, que solo orientan la curva a la entrada y a la salida sin que esta pase por ellas. Para el segmento $k$,
+
+\begin{equation}
+    \mathbf{P}_1 = \mathbf{x}_{goal}^{k}, \qquad \mathbf{P}_2 = \mathbf{x}_{goal}^{k+1},
+    \label{eq:catmull_ctrl_interior}
+\end{equation}
+\begin{equation}
+    \mathbf{P}_0 = \mathbf{x}_{goal}^{k-1}, \qquad \mathbf{P}_3 = \mathbf{x}_{goal}^{k+2}.
+    \label{eq:catmull_ctrl_vecinos}
+\end{equation}
+
+En el primer y el último segmento no existe una meta vecina real, por lo que el punto faltante se genera prolongando en línea recta el tramo formado por las dos metas del borde:
+
+\begin{equation}
+    \mathbf{P}_0 = 2\mathbf{P}_1 - \mathbf{P}_2, \qquad \mathbf{P}_3 = 2\mathbf{P}_2 - \mathbf{P}_1.
+    \label{eq:catmull_reflexion}
+\end{equation}
+
+Con un parámetro local $t \in [0,1]$ que recorre el segmento desde $\mathbf{P}_1$ hasta $\mathbf{P}_2$, el centroide describe el polinomio cúbico
+
+\begin{equation}
+    \mathbf{x}_v(t) = \mathbf{a}_0 + \mathbf{a}_1\, t + \mathbf{a}_2\, t^2 + \mathbf{a}_3\, t^3,
+    \label{eq:catmull_rom}
+\end{equation}
+
+\noindent con coeficientes
+
+\begin{equation}
+    \mathbf{a}_0 = \mathbf{P}_1, \qquad
+    \mathbf{a}_1 = \tfrac{1}{2}(\mathbf{P}_2-\mathbf{P}_0),
+    \label{eq:catmull_coefs_a}
+\end{equation}
+\begin{equation}
+    \mathbf{a}_2 = \tfrac{1}{2}(2\mathbf{P}_0-5\mathbf{P}_1+4\mathbf{P}_2-\mathbf{P}_3),
+    \label{eq:catmull_coefs_b}
+\end{equation}
+\begin{equation}
+    \mathbf{a}_3 = \tfrac{1}{2}(3\mathbf{P}_1-3\mathbf{P}_2+\mathbf{P}_3-\mathbf{P}_0).
+    \label{eq:catmull_coefs_c}
+\end{equation}
+
+El parámetro $t$ de~\eqref{eq:catmull_rom} es puramente geométrico y no está ligado al tiempo: recorrer la curva a razón constante $\Delta t$ produciría una rapidez variable con la curvatura de cada tramo, en vez de la rapidez $v_{max}$ aproximadamente constante que exige la formación. Por ello la trayectoria se recorre con un parámetro global $u$, reparametrizado por longitud de arco, cuyo avance por ciclo de control se escala por el inverso de la tangente~\eqref{eq:catmull_rom_tangente} evaluada en el punto actual,
+
+\begin{equation}
+    \Delta u = \frac{v_{max}\, \Delta t}{\lVert \dot{\mathbf{x}}_v(u) \rVert},
+    \label{eq:arc_length_param}
+\end{equation}
+
+\noindent de modo que el desplazamiento real del centroide en cada ciclo, $\lVert \dot{\mathbf{x}}_v(u) \rVert \, \Delta u \approx v_{max}\,\Delta t$, es aproximadamente constante sin importar la curvatura del tramo: los incrementos $\Delta u$ se acortan donde la tangente es grande y se alargan donde es pequeña. El valor de $u$ determina tanto el segmento activo como el parámetro local $t$ dentro de él, y esta reparametrización es lo que evita que la formación se comprima en los tramos curvos o se estire en los rectos, incluso antes de que intervengan el Consenso o la Ley de Control.
+
+\subsection{Orientación de la formación}
+
+La orientación $\theta_v(t)$ determina cómo rota la formación al avanzar, y se obtiene del vector tangente a la spline, es decir, la derivada de~\eqref{eq:catmull_rom}:
+
+\begin{equation}
+    \dot{\mathbf{x}}_v(t) = \mathbf{a}_1 + 2\,\mathbf{a}_2\, t + 3\,\mathbf{a}_3\, t^2 = \big[\dot{x}_v(t)\ \ \dot{y}_v(t)\big]^T,
+    \label{eq:catmull_rom_tangente}
+\end{equation}
+\begin{equation}
+    \theta_v(t) = \operatorname{atan2}\big(\dot{y}_v(t),\, \dot{x}_v(t)\big).
+    \label{eq:orientacion_formacion}
+\end{equation}
+
+\subsection{Offsets por robot}
+
+Cada robot $i$ ocupa dentro del cuerpo rígido un desplazamiento fijo $\mathbf{o}_i$: en una formación en V con el robot $0$ en el vértice, cada seguidor se ubica sobre uno de los dos brazos, a un ángulo $\pm\varphi_V$ respecto al eje de avance,
+
+\begin{equation}
+    \mathbf{o}_i = R\big(\!\pm\varphi_V\big)\, \big[-k_i\, d,\ \ 0\big]^T.
+    \label{eq:offset_v}
+\end{equation}
+
+Al rotar este desplazamiento por la orientación de la formación se obtiene la posición ideal absoluta del robot $i$:
+
+\begin{equation}
+    \mathbf{x}_{v_i}(t) = \mathbf{x}_v(t) + R\big(\theta_v(t)\big)\, \mathbf{o}_i.
+    \label{eq:offset_rotado}
+\end{equation}
+
+\noindent con $\varphi_V$ el ángulo de apertura de la V (positivo para el brazo izquierdo, negativo para el derecho), $d$ la separación entre robots consecutivos de un mismo brazo, $k_i \in \{1,2,\ldots\}$ la posición del robot dentro de su brazo medida desde el vértice, y $R(\cdot)$ la matriz de rotación en $\mathrm{SO}(2)$ (Figura~\ref{fig:estructura_virtual}).
+
+\subsection{Recorrido cíclico y continuidad en el cierre}
+\label{sec:vs_bucle}
+
+Además del recorrido abierto de una secuencia finita de metas, la Estructura Virtual admite un modo cíclico en el que, al alcanzar la última meta $\mathbf{x}_{goal}^{m}$, el centroide reanuda el recorrido desde una meta de arranque $\mathbf{x}_{goal}^{k_0}$ ($k_0 \leq m$) en lugar de detenerse, tratando el tramo $[\mathbf{x}_{goal}^{k_0}, \ldots, \mathbf{x}_{goal}^{m}]$ como un anillo. Este modo es el que sostiene los experimentos de bordeo prolongado (Sección~\ref{sec:bordeo}), donde la formación debe atravesar repetidamente la misma región con obstáculos sin reiniciar la simulación.
+
+Una implementación ingenua de este cierre, que simplemente reinicia el parámetro global $u$ al valor correspondiente a $k_0$ al completar una vuelta, introduce dos discontinuidades. La primera es de posición: si el salto de $u$ no es exactamente el ancho del anillo, el centroide teletransporta unos centímetros al cerrar el ciclo. La segunda, más sutil, es de tangente: aunque la posición sea continua, la evaluación de~\eqref{eq:catmull_rom_tangente} justo antes y justo después del cierre usa puntos de control distintos, uno perteneciente al tramo abierto que reflexiona en el borde según~\eqref{eq:catmull_reflexion} y otro perteneciente al anillo, por lo que la tangente cambia de dirección de forma abrupta en ese único punto del recorrido. Esta discontinuidad de tangente se traduce, vía~\eqref{eq:orientacion_formacion}, en un pico de velocidad angular de la formación completa concentrado en un solo ciclo de control.
+
+Ambas discontinuidades se eliminan tratando el índice del segmento de forma cíclica dentro del anillo, de modo que $u$ decrece en exactamente el ancho del anillo al completar una vuelta en lugar de reasignarse, preservando la posición; y sustituyendo, únicamente en el punto de unión entre el tramo abierto y el anillo, el punto de control $\mathbf{P}_3$ de~\eqref{eq:catmull_ctrl_vecinos} por uno que iguala la tangente entrante con la del anillo,
+
+\begin{equation}
+    \mathbf{P}_3 = \mathbf{x}_{goal}^{k_0 - 1} + \mathbf{x}_{goal}^{k_0 + 1} - \mathbf{x}_{goal}^{m},
+    \label{eq:catmull_c1_anillo}
+\end{equation}
+
+\noindent en lugar del vecino real $\mathbf{x}_{goal}^{k_0+2}$ que usaría el resto del anillo. Esta sustitución iguala la derivada por la izquierda y por la derecha del punto de cierre sin alterar la posición de ninguna meta, de modo que la formación mantiene continuidad de tangente ($C^1$) a lo largo de todas las vueltas, no solo de la primera.
+
+Esta continuidad no es solo un detalle estético de la trayectoria del centroide: al propagarse a través de~\eqref{eq:offset_rotado}, un giro abrupto de $\theta_v(t)$ se traduce directamente en un salto igual de abrupto en la posición ideal $\mathbf{x}_{v_i}(t)$ de cada seguidor, en particular de los más alejados del vértice, donde el brazo de palanca $k_i d$ amplifica cualquier discontinuidad angular. Sin la corrección de~\eqref{eq:catmull_c1_anillo}, ese salto se manifiesta en el módulo de Consenso como un error de formación instantáneo que no proviene de ningún vecino ni de ningún obstáculo real, sino únicamente del cierre del anillo, y que la Ley de Control intentaría corregir con un giro igualmente abrupto del robot físico. Al eliminarse la discontinuidad en la fuente, tanto el error de consenso~\eqref{eq:formation_error} como el comando resultante de~\eqref{eq:control_law} permanecen acotados durante todo el recorrido cíclico, incluyendo cada paso por el punto de cierre.
+
+\section{Consenso}
+\label{sec:consenso}
+
+El módulo de Consenso combina la referencia que entrega la Estructura Virtual con la información local disponible en la vecindad de cada robot, produciendo el error que alimentará a la Ley de Control. Esto requiere, en primer lugar, definir cómo se determina dicha vecindad, y en segundo lugar, cómo se construye el error de formación a partir de ella.
+
+\subsection{Vecindad dinámica}
+
+Dos robots son vecinos si su distancia es menor o igual a un radio de comunicación $r_c$. Para cada robot $i$, el conjunto de sus vecinos en el instante $t$ es
+
+\begin{equation}
+    \mathcal{N}_i(t) = \big\{\, j \neq i \;:\; \| \mathbf{p}_i(t) - \mathbf{p}_j(t) \| \leq r_c \,\big\},
+    \label{eq:topology}
+\end{equation}
+
+\noindent donde $\mathbf{p}_i(t)$ es la posición del robot $i$. Un nodo central, denominado \emph{Aire}, recalcula $\mathcal{N}_i(t)$ en cada ciclo comparando la distancia entre todos los pares de robots, de modo que la vecindad cambia conforme la formación avanza.
+
+\subsection{Error de formación: acuerdo local y anclaje a la referencia virtual}
+
+Cada robot ejecuta un algoritmo de consenso que combina el acuerdo con sus vecinos $j \in \mathcal{N}_i$ y la atracción hacia la referencia virtual $\mathbf{x}_{v_i}$ que entrega la Estructura Virtual. El error de consenso del agente $i$ es:
+
+\begin{equation}
+    \mathbf{e}_i = \sum_{j \in \mathcal{N}_i} \big[(\mathbf{p}_j - \mathbf{o}_j) - (\mathbf{p}_i - \mathbf{o}_i)\big] \; + \; \beta \, \big[\mathbf{x}_{v_i} - \mathbf{p}_i\big],
+    \label{eq:formation_error}
+\end{equation}
+
+\noindent donde $\beta \geq 0$ pondera la atracción hacia la referencia virtual frente al acuerdo local entre vecinos: con $\beta$ grande domina el anclaje a la Estructura Virtual, aproximando el comportamiento de una estructura virtual pura en la que cada robot sigue su ancla ideal con independencia de sus vecinos; con $\beta$ pequeño domina en cambio el consenso local.
+
+Este mismo mecanismo de anclaje se reutiliza, con $\beta = 0$, para excluir temporalmente a un robot en bordeo sin alterar el consenso de los demás (Sección~\ref{sec:bordeo}).
+
+\section{Ley de Control No Holonómica}
+\label{sec:ley_control}
+
+Con el error de consenso $\mathbf{e}_i = [e_{i_x}, e_{i_y}]^T$, se calcula la velocidad de referencia $\mathbf{u}_{ref_i}$ siguiendo a Ramírez y Zeghloul~\cite{ramirez2001control}. El error se expresa en coordenadas polares como:
+
+\begin{equation}
+    a_i = \sqrt{e_{i_x}^2 + e_{i_y}^2}, \qquad \alpha_i = \operatorname{atan2}(e_{i_y}, e_{i_x}) - \theta_i.
+    \label{eq:polar_error}
+\end{equation}
+
+La ley de control resultante respeta la restricción no holonómica del modelo de un robot diferencial, $\dot{x}_i \sin\theta_i - \dot{y}_i \cos\theta_i = 0$, y se expresa como:
+
+\begin{equation}
+    \mathbf{u}_{ref_i} =
+    \begin{bmatrix} v_i \\ \omega_i \end{bmatrix} =
+    \begin{bmatrix}
+        k_1\, a_i \cos\alpha_i \\
+        k_2\,\alpha_i + k_1 \sin\alpha_i \cos\alpha_i
+    \end{bmatrix},
+    \label{eq:control_law}
+\end{equation}
+
+\noindent con $k_1, k_2 > 0$. A diferencia de la formulación original de~\cite{ramirez2001control}, donde $\mathbf{q}_e$ se calcula respecto a una meta fija $\mathbf{q}_f$, en la estrategia propuesta la Ley de Control recibe directamente el error de consenso $\mathbf{e}_i$ de la Ecuación~\eqref{eq:formation_error}, de modo que la referencia de cada robot resulta tanto de su vecindad activa como de su posición ideal dentro de la formación en movimiento.
+
+\section{Evasión de Colisiones: Polígono de Velocidades Admisibles (PVA)}
+\label{sec:pva}
+
+Los robots navegan en presencia de obstáculos estáticos $\mathcal{O}^s$ y dinámicos $\mathcal{O}^d(t)$. Un nodo LiDAR simulado detecta el conjunto $\mathcal{O}_i(t) = \{(d_k, \phi_k)\}_{k=1}^{m}$ de puntos en el entorno del robot $i$, donde $d_k$ es la distancia medida por el rayo $k$ y $\phi_k$ su ángulo en el marco del robot.
+
+Cada robot define a su alrededor dos radios concéntricos: el \emph{radio de influencia} $d_{inf}$, más allá del cual un punto detectado se ignora, y la \emph{distancia de seguridad} $d_{safe} < d_{inf}$, que marca el margen mínimo tolerable frente al obstáculo. En la banda comprendida entre ambos, el robot modula su respuesta según la proximidad, mediante la restricción del \emph{velocity damper}:
+
+\begin{equation}
+    \big(v\,\mathbf{m} + \omega\,\mathbf{k}\times\overrightarrow{RP}\big)\cdot\mathbf{n}
+    \;\leq\; \xi\,\frac{d_k - d_{safe}}{d_{inf} - d_{safe}},
+    \label{eq:pva_constraint}
+\end{equation}
+
+\noindent donde $\xi > 0$ escala la agresividad de la respuesta, $\mathbf{n}$ es el vector unitario del robot hacia el punto detectado, $\mathbf{m}$ el vector unitario de avance, y $\overrightarrow{RP}$ el vector del centro del eje $R$ al punto de montaje del sensor $P$.
+
+El cociente actúa como una cota que se cierra linealmente conforme el obstáculo se aproxima: vale $1$ en $d_{inf}$ y se anula en $d_{safe}$, donde quedan prohibidas las velocidades que acerquen el robot al obstáculo, aunque sigue pudiendo alejarse. Repartir así la desaceleración evita el frenado abrupto de un esquema de una sola frontera.
+
+Cada rayo dentro de la zona de influencia aporta una restricción de la forma~\eqref{eq:pva_constraint}, y el conjunto de todas ellas, junto con los límites $|v| \leq v_{max}$ y $|\omega| \leq \omega_{max}$, define el Polígono de Velocidades Admisibles. PVA recibe $\mathbf{u}_{ref_i}$ de la Ley de Control y resuelve la velocidad segura más cercana a esa referencia:
+
+\begin{equation}
+    \mathbf{u}_i^* = \operatorname*{arg\,min}_{u} \|u - \mathbf{u}_{ref_i}\|^2, \quad \text{s.a.} \quad A_i v + B_i \omega \leq C_i.
+    \label{eq:projection}
+\end{equation}
+
+La formulación es anisotrópica: cada restricción depende del ángulo $\phi_k$ del punto detectado, a diferencia de los campos potenciales isotrópicos~\cite{Khatib1986}.
+
+\section{Bordeo Individual con Reincorporación}
+\label{sec:bordeo}
+
+Un robot puede quedar bloqueado cuando el conjunto de restricciones activas del PVA no admite ningún avance útil hacia $\mathbf{u}_{ref_i}$: el óptimo de~\eqref{eq:projection} colapsa a $\mathbf{u}_i^* \approx \mathbf{0}$ aun cuando el robot no ha alcanzado su posición ideal $\mathbf{x}_{v_i}$. Proyectar la referencia contra el polígono admisible en cada instante, sin más, no resuelve este caso: el robot se detiene frente al obstáculo en lugar de rodearlo. El módulo de Bordeo interviene sobre $\mathbf{u}_i^*$ exactamente en esta situación, siguiendo el principio de \emph{boundary following} de~\cite{ramirez2001control}, adaptado a una referencia de formación que se desplaza en el tiempo.
+
+\subsection{Detección de bloqueo}
+
+El bloqueo se declara cuando la velocidad resuelta por el PVA cae por debajo de un umbral $\varepsilon_v$ sin que el robot haya llegado a su meta:
+
+\begin{equation}
+    \|\mathbf{u}_i^*\| < \varepsilon_v \quad \text{y} \quad a_i > \delta_{goal},
+    \label{eq:bordeo_entrada}
+\end{equation}
+
+\noindent donde $a_i$ es la distancia al error de consenso definida en~\eqref{eq:polar_error} y $\delta_{goal}$ es el radio de tolerancia alrededor de la meta. Al detectarse el bloqueo, el robot dejar de publicar su estado al protocolo de consenso: sus vecinos lo excluyen de $\mathcal{N}_j(t)$ por la misma regla de vecindad dinámica de~\eqref{eq:topology}, de modo que la formación continúa su avance sin esperar al robot bloqueado.
+
+\subsection{Dirección de búsqueda}
+
+Al entrar en bordeo se fija, una única vez, el sentido en el que el robot recorrerá el contorno del obstáculo. Sea $\phi_{min}$ el ángulo, en el marco del robot, del punto detectado a menor distancia dentro de la zona de influencia. La dirección de búsqueda $s \in \{s_R, s_L\}$ se determina alejando al robot del obstáculo:
+
+\begin{equation}
+    s =
+    \begin{cases}
+        s_R \ (\text{horario}) & \text{si } \sin(\phi_{min}) > 0 \quad (\text{obstáculo a la izquierda}), \\
+        s_L \ (\text{antihorario}) & \text{en caso contrario} \quad (\text{obstáculo a la derecha}).
+    \end{cases}
+    \label{eq:direccion_busqueda}
+\end{equation}
+
+\subsection{Restricción seguida y vértice del polígono}
+
+En cada ciclo de control, mientras el robot permanece en bordeo, se identifica la restricción $(A^*, B^*, C^*)$ correspondiente al punto detectado de menor distancia (el mismo criterio de~\eqref{eq:pva_constraint} evaluado en ese punto), y se recorta el polígono admisible únicamente con esa restricción y los límites de velocidad, de modo que su arista se extiende hasta topar con dichos límites en lugar de quedar acotada por las restricciones vecinas. El comando aplicado es el vértice de esa arista alcanzado al proyectar sobre la tangente correspondiente al sentido $s$ fijado en~\eqref{eq:direccion_busqueda}: la proyección con $\boldsymbol{\tau} = (B^*, -A^*)$ para $s_R$, o $\boldsymbol{\tau} = (-B^*, A^*)$ para $s_L$. Este criterio asegura que el vértice seguido se desplaza siempre en el mismo sentido a medida que la restricción activa rota con el contorno del obstáculo, sin retroceder.
+
+\subsection{Criterio de salida: dirección libre hacia la meta}
+
+El criterio de salida original de~\cite{ramirez2001control} compara la función candidata de Lyapunov $V(\mathbf{z}) = \tfrac{1}{2}a_i^2 + \tfrac{1}{2}\alpha_i^2$ contra su valor $V_{block}$ registrado al entrar en bordeo, saliendo cuando $V(\mathbf{z}) < V_{block}$. Esta comparación asume una meta estática: solo bajo esa condición $V(\mathbf{z})$ decrece de forma monótona por construcción, como garantía de estabilidad de la ley de control~\eqref{eq:control_law}. En la estrategia propuesta la meta de cada robot es su posición ideal $\mathbf{x}_{v_i}(t)$ dentro de la Estructura Virtual, que se desplaza mientras el robot bordea; $V(\mathbf{z})$ puede entonces decrecer por el solo avance de la formación, sin que el robot haya progresado rodeando el obstáculo, lo que provoca salidas prematuras del bordeo.
+
+Se sustituye este criterio por una condición geométrica que no depende de un valor de referencia congelado en el tiempo. La misma fórmula angular que genera cada restricción del PVA, $(A,B) = (\cos\phi, \, r_p\sin\phi)$, se evalúa en el ángulo $\alpha_i$ hacia la meta en lugar del ángulo de un punto detectado, obteniendo la dirección $(A_g, B_g) = (\cos\alpha_i, \, r_p\sin\alpha_i)$ que representaría avanzar directo hacia ella. El robot sale del bordeo cuando esa dirección deja de estar del lado restringido de la última restricción seguida $(A^*, B^*, C^*)$:
+
+\begin{equation}
+    m_i = C^* - \big(A^*A_g + B^*B_g\big) \;>\; \mu_{dir},
+    \label{eq:direccion_libre}
+\end{equation}
+
+\noindent donde $\mu_{dir} \geq 0$ es un margen de histéresis que evita alternancias entre bordeo y formación cuando $m_i$ oscila cerca de cero. La condición~\eqref{eq:direccion_libre} verifica que el obstáculo seguido ya no obstruye la línea directa hacia la meta actual, sin asumir que esta permanece fija ni que $V(\mathbf{z})$ decrece de forma monótona. Al salir, el robot retoma gradualmente su peso de anclaje $\beta$ en~\eqref{eq:formation_error}, desde $0$ hasta su valor nominal a lo largo de una rampa de $T_{reinc}$ segundos, y reanuda la publicación de su estado al consenso, reincorporándose sin un salto brusco hacia una posición ideal que mientras tanto se desplazó junto con la formación.

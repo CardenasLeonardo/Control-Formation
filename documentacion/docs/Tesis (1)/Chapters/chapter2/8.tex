@@ -1,0 +1,28 @@
+\section{Sistemas multi-robot}
+A medida que los avances tecnológicos han permitido que los robots individuales operen con mayor autonomía, surge el interés por coordinar múltiples robots para realizar tareas cooperativas. Este paso de la autonomía individual a la autonomía colectiva abre un nuevo campo de estudio: los sistemas multiagente o multi-robot, donde la colaboración y el intercambio de información entre agentes permiten abordar misiones que serían inalcanzables para un solo robot.
+\subsection{Estrategias centralizadas}
+Dentro de los sistemas multi agentes, se pueden implementar diversas estrategias de control que definen cómo se gestionan las interacciones entre los agentes. Existen dos grandes categorías: las estrategias centralizadas y las estrategias descentralizadas.
+Las estrategias centralizadas se caracterizan por depender de una unidad central que toma decisiones para todo el sistema. 
+
+Este tipo de control puede ofrecer una alta eficiencia, ya que la unidad central dispone de información global del sistema, lo que le permite calcular soluciones coordinadas que minimizan costos o maximizan el desempeño de manera integral; sin embargo, presenta la desventaja de constituir un único punto de falla, pues si la unidad central falla, todo el sistema queda comprometido. Aunque este enfoque puede ser adecuado para sistemas pequeños y controlados, se vuelve ineficiente a medida que aumenta la escala o la complejidad del sistema. 
+
+
+\subsection{Estrategias descentralizadas}
+Las estrategias descentralizadas permiten que cada agente tome decisiones de manera autónoma en función de su propio entorno y las interacciones con otros agentes, lo que proporciona una mayor escalabilidad, flexibilidad y robustez. Sin embargo, este enfoque también conlleva un costo operativo y un costo computacional importante para simular su ejecución. La ausencia de una visión global del sistema complica la coordinación precisa, especialmente cuando se requiere mantener formaciones estrictas o realizar tareas colaborativas complejas, además, estas estrategias deben lidiar con incertidumbre sensorial, latencias en la comunicación, restricciones de conectividad intermitente y posibles inconsistencias entre la información local percibida por cada agente.
+
+El diseño de leyes de control que garanticen tiempos de convergencia finitos, errores de seguimiento dentro de márgenes predefinidos y estabilidad asintótica representa uno de los principales retos técnicos. A pesar de la complejidad del problema, este enfoque resulta ideal para vehículos autónomos, donde se requiere una cooperación eficiente y en tiempo real para mantener la coordinación en formaciones complejas, especialmente durante la navegación en entornos con obstáculos.
+
+
+Dentro de las estrategias descentralizadas, existen diversos enfoques que permiten a los agentes colaborar y coordinar sus movimientos.
+
+\subsubsection{Líder virtual - seguidor}
+En lugar de designar un líder fijo para la formación, este enfoque permite que el liderazgo sea emergente \cite{2022_Huanli_Vi}. Los vehículos no dependen de una única unidad de control, sino que, a través de interacciones locales, se establece una estructura flexible en la que un líder virtual puede ser elegido temporalmente según el contexto del entorno \cite{2022_Qingzhe_Vi,2023_Yanhong_Vi}. Este esquema incrementa la robustez del sistema frente a fallos y facilita la adaptabilidad ante escenarios dinámicos, ya que la formación puede reorganizarse en tiempo real sin perder coherencia global.
+
+\subsubsection{Comportamiento emergente o \emph{behavioral}}
+El enfoque \emph{behavioral} describe cómo los agentes, a través de reglas simples de interacción local \cite{2010_Touraj_Beh,2022_Shiji_Beh}, pueden generar un comportamiento colectivo sin necesidad de una planificación centralizada. Los vehículos pueden, por ejemplo, mantener una formación estable o tomar decisiones colaborativas para evitar obstáculos, basándose únicamente en su entorno inmediato \cite{2025_Zhaoyu_Beh}. Este paradigma se inspira en la biología y se apoya en la idea de que comportamientos complejos pueden surgir de interacciones simples, dotando al sistema de flexibilidad y adaptabilidad ante cambios en el entorno.
+
+\subsubsection{Campos de potencial}
+Este enfoque modela las interacciones entre los vehículos y su entorno mediante fuerzas atractivas y repulsivas. Las fuerzas atractivas guían a los vehículos hacia su objetivo, mientras que las fuerzas repulsivas los alejan de los obstáculos presentes en el entorno y de otros agentes. Esta técnica permite que los vehículos se desplacen de manera eficiente y segura, adaptándose a las variaciones del entorno sin la necesidad de un control centralizado.  
+
+Las estrategias descentralizadas pueden combinarse entre sí, utilizando enfoques como liderazgo virtual, consenso y campos de potencial, para aprovechar las fortalezas de cada uno y compensar sus limitaciones. Por ejemplo, se puede emplear un algoritmo de consenso para la planificación de trayectorias y sincronización grupal, mientras que los campos de potencial se aplican localmente para la evasión de obstáculos en tiempo real. Estudios recientes muestran que este diseño híbrido mejora la eficiencia, la robustez y la adaptabilidad del sistema, alcanzando formaciones coordinadas sin sacrificar seguridad frente a obstáculos dinámicos \cite{RuizFernandez2024}.
+

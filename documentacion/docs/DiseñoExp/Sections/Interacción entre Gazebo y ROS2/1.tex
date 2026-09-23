@@ -1,0 +1,60 @@
+\section{ROS 2}
+\subsection{SDK para Sistemas Distribuidos}
+
+Organiza cada funcionalidad de un sistema robótico en \textbf{nodos} independientes y los comunica mediante tópicos (publicación-suscripción), servicios (petición-respuesta) o acciones sin requerir un nodo central.
+
+\begin{center}
+\begin{tikzpicture}[
+  scale=0.9, every node/.style={scale=0.9},
+  font=\fontfamily{ptm}\selectfont\scriptsize,
+  >={Stealth[length=2mm]},
+  block/.style={draw, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+]
+  \node[block] (P) {Percibir};
+  \node[block, right=0.85cm of P] (M) {Modelar};
+  \node[block, right=0.85cm of M] (D) {Decidir};
+
+  % --- Escenario de entrada (izquierda) ---
+  \node[left=1.35cm of P] (Env) {Escenario};
+  \draw[dashed] plot [smooth cycle, tension=1.5] coordinates {
+    ($(Env)+(0.3,0.85)$)   ($(Env)+(0.8,0)$)
+    ($(Env)+(-0.15,-0.85)$) ($(Env)+(-0.95,0.25)$)
+  };
+  \coordinate (EnvOut) at ($(Env)+(0.9,0)$);
+  \draw[->] (EnvOut) -- node[above]{\itshape sensor} (P.west);
+
+  % --- Escenario de salida (derecha) ---
+  \node[right=1.35cm of D] (Env2) {Escenario};
+  \draw[dashed] plot [smooth cycle, tension=1.5] coordinates {
+    ($(Env2)+(-0.3,0.85)$) ($(Env2)+(0.95,0.25)$)
+    ($(Env2)+(0.15,-0.85)$) ($(Env2)+(-0.8,0)$)
+  };
+  \coordinate (Env2In) at ($(Env2)+(-0.9,0)$);
+  \draw[->] (D.east) -- node[above]{\itshape acción} (Env2In);
+
+  \draw[->] (P) -- (M);
+  \draw[->] (M) -- (D);
+
+  \draw[dashed, green!60!black] ($(P.north west)+(-0.2,0.2)$) rectangle ($(D.south east)+(0.2,-0.2)$);
+
+  \node[below=0.08cm of M] (dots) {$\boldsymbol{\vdots}$};
+  \node[below=0.03cm of dots] {\itshape $i$-ésimo agente};
+
+  % --- Leyenda ---
+  \coordinate (legAnchor) at ($(D.east) + (0.8,-2.3)$);
+
+  \coordinate (leg1) at ($(legAnchor) + (0,0.6)$);
+  \draw[dashed] (leg1) rectangle ++(0.5,0.4);
+  \node[anchor=west] at ($(leg1) + (0.65,0.2)$) {\footnotesize Escenario};
+
+  \coordinate (leg2) at ($(legAnchor) + (0,0.0)$);
+  \draw[dashed, green!60!black] (leg2) rectangle ++(0.5,0.4);
+  \node[anchor=west] at ($(leg2) + (0.65,0.2)$) {\footnotesize ROS por agente};
+
+  \coordinate (leg3) at ($(legAnchor) + (0,-0.6)$);
+  \draw[->] ($(leg3)+(0,0.2)$) -- ++(0.5,0);
+  \node[anchor=west] at ($(leg3) + (0.65,0.2)$) {\footnotesize comunicación nodo-nodo};
+\end{tikzpicture}
+\captionof{figure}{Pipeline de nodos de un agente.}
+\label{fig:pipeline_agente}
+\end{center}

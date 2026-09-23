@@ -1,0 +1,90 @@
+\section{Motivación}
+
+La robótica ha experimentado un crecimiento sostenido en las últimas décadas, dando lugar a sistemas cada vez más autónomos y versátiles. Un robot autónomo puede entenderse como un \textit{agente inteligente}: un sistema capaz de percibir su entorno, procesarlo y tomar decisiones orientadas al cumplimiento de objetivos mediante un ciclo de \textit{percepción, modelado, planeación y ejecución} \cite{russell2010artificial,siciliano2016robotics}. Dentro de este ciclo, la \textit{navegación autónoma} —responder dónde se encuentra el robot, hacia dónde debe dirigirse y cómo alcanzar su objetivo de forma segura— constituye una de las tareas fundamentales que debe resolver un \textit{robot móvil}, entendido como aquel con capacidad de locomoción autónoma en su entorno de operación \cite{siegwart2011introduction}. Cuando esta capacidad de decisión autónoma se extiende a un conjunto de robots que operan de manera simultánea, surge la posibilidad de que múltiples agentes trabajen de forma autónoma y coordinada sobre un mismo entorno, cooperando para alcanzar objetivos que resultarían difíciles o ineficientes de lograr mediante un único robot.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Pics/capacidades2.png}
+    \caption{Flujo de trabajo de un agente inteligente y un robot autónomo}
+    \label{fig:placeholder}
+\end{figure}
+
+Los \textit{sistemas multi-robot} surgen como extensión natural de este concepto: múltiples agentes cooperan para alcanzar objetivos difíciles o ineficientes de lograr individualmente, amplificando sus capacidades mediante coordinación \cite{shoham2009multiagent,cortes2009distributed}. Frente a los esquemas centralizados —limitados en escalabilidad, robustez y con un punto crítico de falla \cite{olfati2007consensus}—, los enfoques \textit{descentralizados} han cobrado relevancia: cada robot decide con información local de sus vecinos, favoreciendo escalabilidad y tolerancia a fallos \cite{ren2007information}. Dentro de estos sistemas, la \textit{navegación en formación} —mantener configuraciones geométricas deseadas mientras el grupo avanza hacia un objetivo— es una de las tareas más estudiadas, y se ve afectada de forma significativa por la presencia de obstáculos, tanto del entorno como de los propios agentes como entidades dinámicas \cite{desai2001modeling}. Adicionalmente, en robots móviles diferenciales las restricciones no holonómicas condicionan de forma directa el diseño de las leyes de control y deben incorporarse explícitamente para que las estrategias propuestas sean trasladables a plataformas físicas reales.
+
+En este sentido, el desarrollo de estrategias de navegación y evasión de obstáculos para sistemas multi-robot que sean descentralizadas, robustas y compatibles con modelos realistas de robots móviles representa un desafío vigente en la literatura.
+
+\subsection{Formación mediante consenso y estructura virtual}
+
+Dentro de los enfoques descentralizados, los protocolos de consenso constituyen una de las herramientas más utilizadas para inducir comportamientos colectivos en sistemas multi-robot. Jadbabaie et al.~\cite{jadbabaie2003coordination} sentaron las bases de este enfoque al demostrar que un grupo de agentes autónomos converge a un estado común sin coordinación centralizada, actualizando su estado mediante una regla de atracción a los vecinos:
+\begin{equation*}
+    \dot{\mathbf{x}}_i = \mathbf{u}_i, \qquad
+    \mathbf{u}_i =
+    \underbrace{\sum_{j \in \mathcal{N}_i} a_{ij}\,(\mathbf{x}_j-\mathbf{x}_i)}_{\text{\footnotesize Atracción a los vecinos}}
+\end{equation*}
+
+A partir de este resultado, distintos trabajos han extendido el consenso al problema específico de navegación en formación. Romero et al.~\cite{romero2024global} formalizan las condiciones bajo las cuales un grupo de robots no holonómicos alcanza simultáneamente consenso global y mantiene una formación predefinida, corrigiendo la posición real $z_i$ de cada robot con su desplazamiento $\delta_i$ dentro de la formación, $\bar{z}_i := z_i - \delta_i$:
+\begin{equation*}
+    \underbrace{\lim_{t\to\infty} \bar{z}_i(t) = z_c, \quad \lim_{t\to\infty} \theta_i(t) = \theta_c}_{\text{\footnotesize Consenso alcanzado}}
+    \qquad
+    \underbrace{\lim_{t\to\infty} \big[z_i(t) - z_j(t)\big] = \delta_i - \delta_j}_{\text{\footnotesize Formación mantenida}}
+\end{equation*}
+donde $z_c$ y $\theta_c$ son, respectivamente, el baricentro y la orientación común alcanzados por el grupo. Siwek~\cite{siwek2024consensus} propone además una arquitectura de dos capas —una capa maestra que genera la trayectoria y configuración deseada del grupo, y una capa de seguimiento replicada en cada robot— que sincroniza el movimiento del conjunto.
+
+Un enfoque complementario es el de \textit{estructura virtual}, en el cual la formación se concibe como un cuerpo rígido virtual al que los vehículos se adhieren, en lugar de perseguir a un líder físico. Este cuerpo rígido asigna a cada robot $i$ una posición deseada $\mathbf{p}_{r_i}$ mediante una rotación $R(\theta)$ y un escalamiento $L$ de su lugar $\mathbf{r}_i$ respecto a un punto de referencia $\mathbf{p}_r$:
+\begin{equation*}
+    \mathbf{p}_{r_i} = \mathbf{p}_r + R(\theta)\,L\,\mathbf{r}_i
+\end{equation*}
+Zhen et al.~\cite{zhen2022formation} aplican este principio al control de una flota de vehículos submarinos autónomos, combinando la estructura virtual con campos potenciales artificiales para la evasión de obstáculos. En una línea similar, Koulong y Pakniyat~\cite{koulong2024distributed} proponen un error de sincronización $e_i$ que pondera el consenso relativo entre vecinos y el acoplamiento a una referencia común:
+\begin{equation*}
+    e_i =
+    \underbrace{-\nu_1 \sum_{j \in \mathcal{N}_i} a_{ij}\big[(\mathbf{x}_i-\boldsymbol{\psi}_i)-(\mathbf{x}_j-\boldsymbol{\psi}_j)\big]}_{\text{\footnotesize Consenso relativo entre vecinos}}
+    \;\;
+    \underbrace{-\nu_2\, b_i^0\big[(\mathbf{x}_i-\boldsymbol{\psi}_i)-(\mathbf{x}_0-\boldsymbol{\psi}_0)\big]}_{\text{\footnotesize Acoplamiento a la referencia}}
+\end{equation*}
+donde $\boldsymbol{\psi}_i,\boldsymbol{\psi}_j,\boldsymbol{\psi}_0$ son los desplazamientos de cada agente dentro de la formación y $\nu_1,\nu_2$ ponderan, respectivamente, la contribución del consenso y del acoplamiento a la referencia. Este error retroalimenta una ley de control adaptativa que combina estimación mediante redes neuronales y repulsión por campos potenciales.
+
+En cuanto a la comunicación entre agentes, esta se modela mediante un grafo dinámico $\mathcal{G}(t)$, donde existe un enlace entre dos robots si su distancia es menor o igual a un radio de comunicación $r_c$ (Figura~\ref{fig:comunicacionradio}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\linewidth]{Pics/comunicacionradio.pdf}
+    \caption{Comunicación entre dos robots mediante un grafo dinámico de vecindad}
+    \label{fig:comunicacionradio}
+\end{figure}
+
+En lo que respecta a la evasión de obstáculos, además de los campos potenciales artificiales propuestos originalmente por Khatib~\cite{khatib1986real}, Ramírez y Zeghloul~\cite{ramirez2001control} introdujeron el Polígono de Velocidades Admisibles (PVA), el cual modela cada obstáculo como una restricción directamente en el espacio de velocidades $(v,\omega)$ del robot, en función de la distancia y la orientación relativa del obstáculo. Dentro de un radio de detección $r_s$, cada robot $i$ identifica un conjunto de puntos de obstáculo representados de forma anisotrópica respecto a su orientación, como se ilustra en la Figura~\ref{fig:angulo}:
+\begin{equation*}
+    \mathcal{O}_i(t) = \{(d_k, \phi_k)\}_{k=1}^{m}
+\end{equation*}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.4\linewidth]{Pics/angulo.pdf}
+    \caption{Representación anisotrópica de un obstáculo respecto al robot}
+    \label{fig:angulo}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{Pics/pva.png}
+    \caption{Representación de obstáculos en el espacio de velocidades según el Polígono de Velocidades Admisibles}
+    \label{fig:pva_antecedentes}
+\end{figure}
+
+A diferencia de los campos potenciales, esta representación permite incorporar de manera explícita las restricciones cinemáticas del robot no holonómico dentro del propio proceso de evasión, evitando así comportamientos físicamente irrealizables y reduciendo la aparición de mínimos locales característicos de los métodos basados en potenciales.
+
+Estos antecedentes —consenso, estructura virtual y evasión mediante el espacio de velocidades— constituyen el punto de partida conceptual de este trabajo. Formalmente, dado un grupo de robots móviles $\mathcal{S} = \{0, 1, \ldots, n\}$ que navega en $\mathbb{R}^2$ en presencia de obstáculos estáticos $\mathcal{O}^s$ y dinámicos $\mathcal{O}^d(t)$, se busca diseñar una ley de control $\mathbf{u}_i$, $\forall i \in \mathcal{S}$, que permita mantener una formación deseada $\{\mathbf{p}_i^\ast(t)\}_{i \in \mathcal{S}}$, evitar colisiones y alcanzar una lista de metas $\{\mathbf{g}_k\}_{k=1}^{m}$ (Figura~\ref{fig:formulacion_problema}):
+\begin{equation*}
+    \lim_{t\to\infty} \|\mathbf{p}_i(t) - \mathbf{p}_i^\ast(t)\| = 0, \qquad
+    \mathbf{p}_i(t) \notin \mathcal{O}^s \cup \mathcal{O}^d(t), \qquad
+    \lim_{t\to\infty} \|\mathbf{x}_v(t) - \mathbf{g}_m\| = 0
+\end{equation*}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{Pics/formulacion_problema.pdf}
+    \caption{Formulación del problema de navegación en formación con evasión de obstáculos}
+    \label{fig:formulacion_problema}
+\end{figure}
+
+El planteamiento del problema se detalla a continuación.

@@ -1,0 +1,26 @@
+\section{Composición modular del robot}
+\subsection{Representación SDF como ensamble de componentes}
+
+Un \textbf{launch file} orquesta el arranque de nodos y el despliegue de modelos en Gazebo. Cada objeto desplegado, como el robot, es un \textbf{modelo SDF}: un ensamble de piezas configurables.
+
+\vspace{-0.3cm}
+\begin{center}
+\begin{minipage}[c]{0.40\textwidth}
+    \centering
+    \includegraphics[width=0.52\linewidth]{Pics/robot_parts.png}\\[2pt]
+    {\footnotesize\textbf{Figura:} Robot ensamblado junto a sus piezas sueltas.}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.54\textwidth}
+    \small
+    \begin{itemize}
+        \setlength{\itemsep}{0pt}
+        \setlength{\parsep}{0pt}
+        \setlength{\topsep}{0pt}
+        \item \textbf{Pose}: posición y orientación
+        \item \textbf{Geometría y color}: forma, tamaño, material
+        \item \textbf{Colisión}: geometría para detectar choques
+        \item \textbf{Inercia y masa}: respuesta a fuerzas
+    \end{itemize}
+\end{minipage}
+\end{center}

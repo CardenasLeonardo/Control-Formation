@@ -1,0 +1,119 @@
+%% AVISO IMPORTANTE:
+%%
+%% Reporte final de la estrategia de control propuesta, en formato de
+%% una columna que imita la plantilla de la revista "Científica" del
+%% IPN (1.1.TemplateCien.docx: Times New Roman 11pt, carta, título y
+%% resumen bilingües ES/EN, autores con ORCID, secciones numeradas
+%% I / A. / 1) / a), referencias IEEE numeradas).
+%%
+%% Contenido migrado de Reporte_final/ (clase acmart, sigconf, dos
+%% columnas): mismo texto, mismas figuras y misma bibliografía, solo
+%% cambia el formato de página.
+%%
+%% Organización del proyecto (igual que Reporte_final):
+%%   Sections/               contenido del cuerpo del artículo
+%%   Pics/                   figuras (.pdf) referenciadas desde Sections/
+%%   Reporte_Cientifica.tex  documento maestro: solo \input, sin contenido propio
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[left=1.2in,right=1.2in,top=0.6in,bottom=0.7in,headheight=15pt]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{subcaption}
+\usepackage{placeins}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usetikzlibrary{positioning, arrows.meta, calc}
+
+%% ---------------- Numeración de secciones estilo revista ----------
+%% I. Secciones primarias (romanos), A. secundarias, 1) terciarias, a) cuarto nivel.
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection})}
+\renewcommand{\tablename}{TABLA}
+\renewcommand{\figurename}{Fig.}
+
+%% Relaja los límites por defecto de LaTeX para flotantes, de modo que
+%% la Figura 1 (diagrama de bloques) pueda quedar al fondo de la
+%% página 2 junto al texto de la Introducción.
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.97}
+\renewcommand{\bottomfraction}{0.97}
+\renewcommand{\textfraction}{0.03}
+\renewcommand{\floatpagefraction}{0.60}
+
+%% ---------------- Encabezado / pie de página tipo Científica ------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize Científica, vol. XX, núm. X, pp. xx-xx, xxxxx-xxxx 202X, ISSN 2594-2921, Instituto Politécnico Nacional México\\ DOI: https://doi.org/10.46842/ipn.cien.vXnXaXX}
+\fancyfoot[R]{\thepage}
+
+%% Diagramas traídos del Seminario IV / Reporte_final
+\input{Sections/DiagramaPipeline}
+\input{Sections/DiagramaEstructuraVirtual}
+
+\begin{document}
+
+%% ------------------ T Í T U L O ------------------
+%% Regla de la plantilla: en el título en inglés se capitalizan todos
+%% los sustantivos, pronombres, adjetivos, verbos, adverbios y
+%% conjunciones subordinantes; en el título en español solo la
+%% primera letra y los nombres propios.
+{\centering
+\Large\bfseries Control de Formación con Evasión de Colisiones para Sistemas Multi-Agente No Holonómicos\par
+\vspace{0pt}
+\large\bfseries Formation Control with Collision Avoidance for Nonholonomic Multi-Agent Systems\par
+\vspace{2pt}
+}
+
+%% ------------------ A U T O R E S ------------------
+\input{Sections/Authors}
+
+%% ------------------ R E S U M E N   /   A B S T R A C T ------------------
+\input{Sections/Abstract}
+
+%% Diagrama de bloques de la estrategia (Figura 1): fijado aquí, ANTES
+%% de \input{Sections/Introduction}, para que caiga al pie de la
+%% página 2 (donde la Introducción continúa tras la página 1 de
+%% título/resumen). LaTeX solo considera colocar un float al fondo de
+%% la página ACTUAL si aparece en el código con margen antes de que
+%% esa página termine de llenarse de texto -- puesto después del
+%% texto de la Introducción, cae en una página posterior. NO MOVER
+%% este bloque sin volver a comprobar que la figura sigue cayendo en
+%% la página 2, y que la Introducción no invade la página 3.
+\begin{figure}[!b]
+    \centering
+    \resizebox{0.92\textwidth}{!}{\DiagramaEstructuraVirtual}
+    \caption{Diagrama de bloques de la estrategia de control propuesta. La Estructura Virtual genera la referencia de la formación, el Aire calcula la vecindad de cada robot, y el bloque de Consenso, Ley de Control, PVA y Bordeo se repite por cada agente $i$ hasta producir el comando final.}
+    \label{fig:scheme}
+\end{figure}
+
+%% -------------- I N T R O D U C C I Ó N   Y   F O R M U L A C I Ó N ----
+\input{Sections/Introduction}
+
+%% ----------------- S E C C I O N E S --------------
+\input{Sections/2}
+\input{Sections/3}
+
+%% -------------- C O N C L U S I O N E S ------------------
+\input{Sections/Conclusion}
+
+%% -------------- R E F E R E N C I A S ------------------
+\bibliographystyle{IEEEtran}
+\bibliography{References}
+
+\end{document}
+\endinput

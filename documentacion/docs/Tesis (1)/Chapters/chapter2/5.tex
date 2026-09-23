@@ -1,0 +1,208 @@
+\section{Teoría de estabilidad de Lyapunov}
+
+El análisis de estabilidad constituye un aspecto central en el estudio de sistemas dinámicos, ya que permite determinar el comportamiento del sistema ante perturbaciones y evaluar si su evolución converge hacia configuraciones deseadas. En el contexto de la robótica móvil, este análisis resulta particularmente relevante debido a la naturaleza no lineal de los modelos cinemáticos, a la presencia de restricciones cinemáticas y no holonómicas, y a la necesidad de garantizar comportamientos confiables durante tareas de navegación, seguimiento y coordinación multi-robot.
+
+La teoría de estabilidad de Lyapunov proporciona un marco matemático riguroso para analizar la estabilidad de sistemas dinámicos sin necesidad de resolver explícitamente sus ecuaciones diferenciales. Esta característica la convierte en una herramienta especialmente adecuada para el estudio de robots móviles, donde el interés principal no radica en obtener soluciones analíticas cerradas, sino en garantizar que el comportamiento del sistema evolucione de manera estable hacia configuraciones objetivo.
+
+\subsection{Sistemas dinámicos autónomos}
+
+En el análisis de estabilidad de Lyapunov se consideran principalmente sistemas dinámicos autónomos, es decir, aquellos cuya evolución no depende explícitamente del tiempo y puede describirse mediante ecuaciones del tipo
+\begin{equation}
+\dot{\mathbf{x}} = f(\mathbf{x}),
+\end{equation}
+donde $\mathbf{x} \in \mathbb{R}^n$ es el vector de estado y $f(\mathbf{x})$ define el campo vectorial del sistema. Este tipo de formulación resulta especialmente común en robótica móvil, donde los modelos cinemáticos suelen expresarse de forma autónoma al asumir que las entradas de control dependen únicamente del estado actual del sistema.
+
+Una propiedad fundamental de los sistemas autónomos es la invarianza temporal: si una trayectoria es solución del sistema, cualquier desplazamiento temporal de dicha trayectoria también lo es. Esta característica permite analizar el comportamiento del sistema de manera global en el espacio de estados, independientemente del instante inicial, lo cual resulta particularmente útil para el estudio de estabilidad y convergencia en robots móviles.
+
+\subsubsection{El campo vectorial}
+
+El campo vectorial asociado a un sistema dinámico autónomo es la función $f(\mathbf{x})$ que define la ecuación diferencial
+\begin{equation}
+\dot{\mathbf{x}} = f(\mathbf{x}).
+\end{equation}
+
+Para cada punto del espacio de estados, el campo vectorial asigna un vector que indica la dirección y magnitud del cambio instantáneo del estado. Desde una interpretación geométrica, este vector corresponde al vector tangente a la trayectoria del sistema en dicho punto, y determina la forma en que el sistema evoluciona a partir de una configuración dada.
+
+En robótica móvil, el campo vectorial describe cómo la configuración del robot cambia en función de su estado actual, permitiendo visualizar tendencias de movimiento, regiones atractivas y comportamientos estables o inestables. El análisis cualitativo del campo vectorial proporciona información valiosa sobre la dinámica del sistema sin necesidad de resolver explícitamente sus ecuaciones de movimiento.
+
+\subsubsection{Puntos de equilibrio}
+
+Un punto de equilibrio de un sistema dinámico autónomo es un estado $\mathbf{x}^\ast$ para el cual se cumple
+\begin{equation}
+f(\mathbf{x}^\ast) = 0.
+\end{equation}
+
+Si el sistema parte exactamente desde un punto de equilibrio, su estado permanece constante en el tiempo. El análisis de estabilidad se centra en estudiar el comportamiento de las trayectorias del sistema cuando el estado inicial se encuentra en una vecindad de estos puntos, evaluando si dichas trayectorias permanecen cercanas, se alejan o convergen hacia el equilibrio.
+
+Los puntos de equilibrio suelen asociarse a configuraciones deseadas del sistema, tales como posiciones objetivo, errores nulos de seguimiento o estados de formación. Por esta razón, el estudio de la estabilidad de estos puntos resulta fundamental para garantizar el correcto desempeño de las estrategias de control y navegación.
+
+\subsection{Condición de Lipschitz}
+
+Para que el análisis de estabilidad tenga sentido, es necesario garantizar que las ecuaciones diferenciales que describen el sistema dinámico poseen soluciones bien definidas y únicas para cada condición inicial. Una condición suficiente ampliamente utilizada para asegurar estas propiedades es la condición de Lipschitz, la cual controla la forma en que el campo vectorial varía con respecto al estado.
+
+Sea $f: D \subset \mathbb{R}^n \to \mathbb{R}^n$. Se dice que $f$ satisface una condición de Lipschitz en el dominio $D$ si existe una constante $L > 0$ tal que, para todo par de puntos $\mathbf{x}_1, \mathbf{x}_2 \in D$,
+\begin{equation}
+\| f(\mathbf{x}_1) - f(\mathbf{x}_2) \| \le L \| \mathbf{x}_1 - \mathbf{x}_2 \|.
+\end{equation}
+
+Esta condición asegura que pequeñas variaciones en el estado inicial producen variaciones acotadas en la evolución del sistema, lo cual es esencial para garantizar un comportamiento determinista y predecible en robots móviles.
+
+\subsubsection{Interpretación geométrica}
+
+Desde un punto de vista geométrico, la condición de Lipschitz garantiza que el campo vectorial no presenta cambios abruptos en el espacio de estados. Esto evita que las trayectorias del sistema se crucen o diverjan de manera descontrolada, y asegura que el flujo del sistema sea coherente en una vecindad del estado considerado.
+
+
+\subsection{Teorema de Picard--Lindelöf}
+
+El teorema de Picard--Lindelöf, también conocido como teorema de Cauchy--Lipschitz, establece las condiciones bajo las cuales una ecuación diferencial ordinaria posee una solución única que satisface una condición inicial dada. En particular, este resultado formaliza la relación entre la regularidad del campo vectorial y la existencia de trayectorias bien definidas en el espacio de estados.
+
+Como se discutió en la sección anterior, la condición de Lipschitz impone una cota sobre la variación del campo vectorial, garantizando que pequeñas variaciones en el estado inicial producen variaciones acotadas en la evolución del sistema. Bajo esta condición de regularidad, el teorema de Picard--Lindelöf asegura la existencia y unicidad de soluciones locales para el sistema dinámico, proporcionando una base matemática sólida para el análisis de su comportamiento.
+
+En el contexto de la robótica móvil, este resultado implica que, bajo supuestos razonables de modelado, la evolución del estado del robot queda unívocamente determinada por su condición inicial y por las entradas de control aplicadas. Esto permite interpretar la dinámica del robot como un sistema determinista, en el cual cada configuración inicial da lugar a una única trayectoria físicamente realizable.
+
+\subsubsection{Importancia del teorema en el análisis de estabilidad}
+
+La existencia y unicidad de soluciones garantizadas por el teorema de Picard--Lindelöf constituyen un prerrequisito fundamental para el análisis de estabilidad de Lyapunov. Sin estas propiedades, el concepto mismo de estabilidad carecería de sentido, ya que no sería posible asociar de manera unívoca una evolución temporal a un estado inicial dado. La demostración formal del teorema de Picard--Lindelöf pertenece al ámbito del análisis matemático de ecuaciones diferenciales ordinarias y se encuentra ampliamente documentada en la literatura especializada, dado que el objetivo de este trabajo no es el desarrollo teórico de resultados de existencia y unicidad, sino el análisis de estabilidad y comportamiento dinámico en sistemas robóticos, la demostración del teorema queda fuera del alcance de esta tesis.
+
+No obstante, sus conclusiones resultan fundamentales para el uso de la teoría de estabilidad de Lyapunov, ya que garantizan que los sistemas dinámicos autónomos considerados poseen trayectorias bien definidas y únicas para cada condición inicial. Esta propiedad permite interpretar la dinámica del robot móvil como un flujo determinista en el espacio de estados, proporcionando la base matemática necesaria para el análisis de estabilidad y convergencia mediante funciones de Lyapunov.
+
+
+Gracias a la regularidad del campo vectorial y a las condiciones de Lipschitz asumidas en los modelos considerados, las trayectorias de un sistema dinámico autónomo pueden interpretarse como un flujo determinista en el espacio de estados, donde a cada punto inicial le corresponde una única trayectoria. Esta propiedad permite estudiar de manera consistente el comportamiento del sistema en torno a sus puntos de equilibrio.
+
+Sobre esta base, la teoría de estabilidad de Lyapunov proporciona las herramientas necesarias para analizar si las trayectorias que parten de estados cercanos a un equilibrio permanecen acotadas, se alejan o convergen hacia dicho punto. En robótica móvil, esta interpretación resulta esencial, ya que permite vincular la estabilidad matemática del sistema con comportamientos físicos observables, como la convergencia hacia configuraciones objetivo, la disipación de errores de seguimiento y la robustez ante perturbaciones durante el movimiento.
+
+\subsection{Estabilidad}
+Se dice que el equilibrio \( x = 0 \) es estable si, para toda perturbación inicial suficientemente pequeña, la trayectoria resultante permanece cerca del equilibrio para todo tiempo futuro. 
+Formalmente, el equilibrio es estable en el sentido de Lyapunov si para todo \( \varepsilon > 0 \) existe un \( \delta > 0 \) tal que
+
+\[
+\| x(0) \| < \delta \quad \Rightarrow \quad \| x(t) \| < \varepsilon, \quad \forall t \ge 0
+\]
+
+La definición de estabilidad puede interpretarse geométricamente en el espacio de estados. 
+El punto de equilibrio \( x_{eq} \) se considera estable si toda trayectoria que comienza dentro de una esfera de radio \( \delta \) alrededor del equilibrio permanece dentro de una esfera mayor de radio \( \varepsilon \) para todo tiempo futuro. 
+Esto se ilustra en la Figura \ref{fig:estabilidad_lyapunov}, donde la trayectoria \( x(t) \) permanece dentro de la región acotada por \( \varepsilon \), lo que indica que las perturbaciones iniciales no hacen que el sistema se aleje del equilibrio.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.3\linewidth]{Pics/Lyapunov (1) (1).png}
+    \caption{Representación geométrica de la estabilidad en el sentido de Lyapunov. 
+    El punto \( x_{eq} \) es estable si toda trayectoria que parte dentro de una región de radio \( \delta \) permanece dentro de una región mayor de radio \( \varepsilon \).}
+    \label{fig:estabilidad_lyapunov}
+\end{figure}
+
+\subsection{Estabilidad asintótica}
+
+Un equilibrio estable puede además ser asintóticamente estable si las trayectorias no solo permanecen cercanas, sino que además convergen al equilibrio conforme el tiempo tiende al infinito. 
+Esto se expresa como
+
+\[
+\lim_{t \to \infty} x(t) = 0
+\]
+
+En este caso, el sistema no solo resiste las perturbaciones, sino que disipa sus efectos a lo largo del tiempo. 
+El equilibrio actúa como un punto atractor para las trayectorias vecinas. 
+Geométricamente, el flujo del sistema se orienta hacia el punto de equilibrio, y las curvas de trayectoria tienden a concentrarse en su entorno. 
+En la Figura \ref{fig:asintoticamente_estable} se ilustra este comportamiento: las trayectorias que parten dentro de una vecindad definida por \( \delta \) se aproximan al equilibrio \( x_{eq} \) con el tiempo y permanecen confinadas dentro de una región más grande de radio \( \varepsilon \). 
+La convergencia de las trayectorias hacia el equilibrio evidencia el carácter asintóticamente estable del sistema.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.3\linewidth]{Pics/asintotica (1).png}
+    \caption{Representación geométrica de un equilibrio asintóticamente estable. 
+    Las trayectorias \( x(t) \) que parten dentro de la región de radio \( \delta \) convergen hacia el punto de equilibrio \( x_{eq} \) y permanecen dentro de una región acotada de radio \( \varepsilon \).}
+    \label{fig:asintoticamente_estable}
+\end{figure}
+
+
+\subsection{Estabilidad exponencial}
+
+Una noción más fuerte es la de estabilidad exponencial, que no solo requiere convergencia al equilibrio, sino que además impone una tasa de convergencia determinada. 
+El equilibrio es exponencialmente estable si existen constantes positivas \( \alpha \) y \( \lambda \) tales que
+
+\[
+\| x(t) \| \le \alpha \| x(0) \| e^{-\lambda t}, \quad \forall t \ge 0
+\]
+
+Esta expresión indica que la distancia entre el estado actual y el equilibrio decrece de forma exponencial en el tiempo. 
+El parámetro \( \lambda \) representa la rapidez de la convergencia y \( \alpha \) acota el crecimiento inicial posible debido a las condiciones de partida.
+
+La estabilidad exponencial implica estabilidad asintótica, pero no necesariamente a la inversa. 
+Mientras la estabilidad asintótica garantiza que las trayectorias convergen al equilibrio, la estabilidad exponencial asegura que dicha convergencia ocurre a una velocidad uniforme y predecible.
+
+La estabilidad exponencial implica estabilidad asintótica, pero no necesariamente a la inversa. 
+Mientras la estabilidad asintótica garantiza que las trayectorias convergen al equilibrio, la estabilidad exponencial asegura que dicha convergencia ocurre a una velocidad uniforme y predecible. 
+En la Figura \ref{fig:exp_asint} se muestran distintas representaciones de este comportamiento. 
+Las gráficas superiores ilustran la evolución temporal de las trayectorias \( x(t) \) en el espacio de estados, mientras que las inferiores muestran las trayectorias en el plano \( (x_1, x_2) \). 
+A la izquierda se observa un equilibrio asintóticamente estable, donde las trayectorias convergen gradualmente hacia \( x_{eq} \). 
+A la derecha se muestra un equilibrio exponencialmente estable, donde la convergencia es más rápida y ocurre con una tasa de decaimiento uniforme. 
+En ambos casos, las trayectorias que parten dentro de una vecindad de radio \( \delta \) permanecen acotadas dentro de una región mayor de radio \( \varepsilon \), confirmando el carácter estable del punto de equilibrio.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.65\linewidth]{Pics/Diseño sin título (7) (1).png}
+    \caption{Comparación entre la estabilidad asintótica (izquierda) y la estabilidad exponencial (derecha). 
+    En las gráficas superiores se muestra la evolución temporal de las trayectorias \( x(t) \), mientras que en las inferiores se presentan las trayectorias en el plano de fases. 
+    La estabilidad exponencial se caracteriza por una convergencia más rápida hacia el equilibrio \( x_{eq} \), con una tasa de decaimiento uniforme.}
+    \label{fig:exp_asint}
+\end{figure}
+
+
+\subsection{\textbf{Funciones de Lyapunov}}
+
+El método de las funciones de Lyapunov proporciona una herramienta general para determinar la estabilidad de un punto de equilibrio sin necesidad de resolver explícitamente las ecuaciones diferenciales del sistema. Este enfoque se basa en la construcción de una función escalar \( V(x) \), denominada función de Lyapunov, que actúa de manera análoga a una función de energía asociada al sistema dinámico.
+
+Considérese el sistema autónomo
+\begin{equation}
+    \dot{x} = f(x), \quad f(0) = 0,
+\end{equation}
+donde \( x = 0 \) es un punto de equilibrio. La idea fundamental consiste en proponer una función escalar definida sobre el espacio de estados y analizar su evolución a lo largo de las trayectorias del sistema. Si dicha función disminuye con el tiempo, puede inferirse la estabilidad del equilibrio sin conocer la solución explícita del sistema.
+
+\subsubsection{Función candidata de Lyapunov}
+
+Una función \( V(x) \) se denomina \textit{función candidata de Lyapunov} si cumple un conjunto de propiedades estructurales en una vecindad del origen, independientemente de que permita o no concluir estabilidad. En particular, una función candidata debe satisfacer:
+
+\begin{enumerate}
+    \item \( V(x) \) es continua, diferenciable y positiva definida, es decir,
+    \[
+    V(x) > 0 \quad \forall x \neq 0, \qquad V(0) = 0.
+    \]
+    \item Su derivada temporal a lo largo de las trayectorias del sistema,
+    \[
+    \dot{V}(x) = \frac{\partial V}{\partial x} f(x),
+    \]
+    está bien definida en la región de interés.
+\end{enumerate}
+
+Cabe destacar que el cumplimiento de estas condiciones no garantiza por sí mismo la estabilidad del sistema. La función se considera únicamente una candidata, cuya utilidad depende del signo de su derivada temporal.
+
+\subsection{\textbf{Criterios de estabilidad}}
+
+Una función candidata de Lyapunov permite establecer conclusiones sobre la estabilidad del equilibrio cuando se analiza el signo de su derivada temporal \( \dot{V}(x) \). En particular, se cumplen los siguientes resultados:
+
+\begin{itemize}
+    \item Si \( V(x) \) es positiva definida y \( \dot{V}(x) \) es negativa semidefinida, el punto de equilibrio \( x = 0 \) es \textit{estable en el sentido de Lyapunov}.
+    \item Si \( V(x) \) es positiva definida y \( \dot{V}(x) \) es negativa definida, el punto de equilibrio \( x = 0 \) es \textit{asintóticamente estable}.
+    \item Si, además, existen constantes positivas \( \alpha_1, \alpha_2, \alpha_3 \) tales que
+    \[
+    \alpha_1 \|x\|^2 \le V(x) \le \alpha_2 \|x\|^2, \quad \dot{V}(x) \le -\alpha_3 \|x\|^2,
+    \]
+    entonces el equilibrio es \textit{exponencialmente estable}.
+\end{itemize}
+
+En este contexto, una función candidata que satisface alguna de las condiciones anteriores se denomina formalmente \textit{función de Lyapunov}, ya que permite establecer propiedades de estabilidad del sistema dinámico.
+
+\subsection{\textbf{Interpretación física}}
+
+En muchos sistemas dinámicos, la función de Lyapunov puede interpretarse como una función de energía total, compuesta por términos de energía cinética y potencial. Por ejemplo, en un sistema mecánico masa–resorte, la energía total se expresa como
+\[
+V(x) = \frac{1}{2} m \dot{x}^2 + \frac{1}{2} k x^2.
+\]
+
+La derivada temporal de \( V(x) \) representa la tasa de variación de energía del sistema. Si \( \dot{V}(x) < 0 \), el sistema disipa energía con el tiempo, lo que se traduce en un comportamiento estable en torno al equilibrio.
+
+\subsection{\textbf{Importancia del método de Lyapunov}}
+
+El método de Lyapunov constituye una herramienta fundamental en el análisis de sistemas no lineales, ya que permite determinar estabilidad sin requerir la solución explícita de las ecuaciones diferenciales. Además, este enfoque no solo se emplea para el análisis, sino también como criterio de diseño de leyes de control que garanticen estabilidad mediante la selección adecuada de una función candidata.
+
+En robótica móvil y sistemas multi-robot, el método de Lyapunov se utiliza ampliamente para analizar convergencia de errores, seguimiento de trayectorias, navegación autónoma y control de formaciones, donde resulta esencial garantizar comportamientos estables a partir de información local y modelos no lineales.

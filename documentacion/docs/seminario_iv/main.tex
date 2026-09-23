@@ -1,0 +1,127 @@
+\documentclass{antclass}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{pgfgantt}
+\usepackage{multicol}
+\usepackage{caption}
+\usepackage{booktabs}
+\captionsetup{labelfont=bf, justification=centering, font=footnotesize}
+\usetikzlibrary{positioning, arrows.meta, calc, babel, decorations.pathreplacing}
+\newif\ifshow\showfalse
+
+% Lila: usado para el grupo "Monitoreo" en los diagramas de pipeline
+% (fondo blanco y fondo azul de los chapters) — más claro que violet
+% para que contraste bien en ambos fondos.
+\definecolor{lila}{RGB}{200,150,220}
+
+% Celeste: usado para encerrar Estructura Virtual + Aire (nodo ROS) en
+% las láminas de capítulo — contrasta bien contra el fondo azul oscuro.
+\definecolor{celeste}{RGB}{100,181,246}
+
+% Sin esto, LaTeX dibuja una barra negra vertical en el margen cada vez
+% que algo (p. ej. un tikzpicture ancho) se pasa unos puntos del ancho
+% del texto ("Overfull \hbox"). Es solo un aviso visual de compilación,
+% no un elemento de diseño — se desactiva la marca, no el diagrama.
+\overfullrule=0pt
+
+\input{diagramas/estructura_virtual}
+
+\makeatletter
+\renewenvironment{thebibliography}[1]
+  {
+    \chapter{Referencias}
+    \justifying\normalsize
+    \list{\@biblabel{\@arabic\c@enumiv}}%
+         {\settowidth\labelwidth{\@biblabel{#1}}%
+          \leftmargin\labelwidth
+          \advance\leftmargin\labelsep
+          \usecounter{enumiv}}
+    \sloppy\clubpenalty4000\widowpenalty4000
+    \sfcode`\.=\@m
+  }
+  {\endlist}
+\makeatother
+\begin{document}
+\input{Sections/0_Titulo}
+
+\input{Sections/Indice/indice}
+
+\chapter{Planteamiento del Problema}
+\input{Sections/PlanteamientoProblema/13}
+\input{Sections/PlanteamientoProblema/14}
+
+\chapter{Antecedentes}
+\input{Sections/Antecedentes/3}
+\input{Sections/Antecedentes/4}
+\input{Sections/Antecedentes/6}
+\input{Sections/Antecedentes/7}
+%\input{Sections/Antecedentes/11}
+\input{Sections/Antecedentes/10}
+
+
+
+
+\chapter{Pregunta de Investigación}
+\input{Sections/PreguntasInvestigacion/15}
+
+\chapter{Hipótesis}
+\input{Sections/Hipotesis/17}
+
+\chapter{Objetivos}
+
+\input{Sections/Objetivos/19}
+
+\input{chapters/propuesta}
+\input{Sections/Introducción/1}
+
+
+\input{chapters/interaccion_gazebo_ros2}
+\input{Sections/Interacción entre Gazebo y ROS2/1}
+\input{Sections/Interacción entre Gazebo y ROS2/2}
+
+
+\input{chapters/estructura_virtual}
+\input{Sections/Despliegue de estructura virtual/1}
+\input{Sections/Despliegue de estructura virtual/2}
+\input{Sections/Despliegue de estructura virtual/3}
+
+
+\input{chapters/consenso}
+\input{Sections/Despliegue de Estrategias basadas en Consenso/1}
+\input{Sections/Despliegue de Estrategias basadas en Consenso/2}
+
+
+\input{chapters/ley_de_control}
+\input{Sections/Ley de Control/1}
+\input{Sections/Ley de Control/2}
+\input{Sections/Ley de Control/3}
+
+
+\input{chapters/pva}
+\input{Sections/PVA/1}
+\input{Sections/PVA/2}
+\input{Sections/PVA/3}
+
+
+\chapter{Experimentación}
+
+\input{Sections/DisenoExperimentacion/2}
+\input{Sections/DisenoExperimentacion/3}
+\input{Sections/DisenoExperimentacion/4}
+%\input{Sections/DisenoExperimentacion/1}
+\input{Sections/DisenoExperimentacion/5}
+\input{Sections/DisenoExperimentacion/6}
+\input{Sections/DisenoExperimentacion/8}
+\input{Sections/DisenoExperimentacion/7}
+
+%\input{Sections/Metodologia/36}
+%\input{Sections/Metodologia/37}
+%\input{Sections/Metodologia/38}
+
+\chapter{Cronograma}
+\input{Sections/Cronograma/68}
+\input{Sections/CronogramaCierre/76}
+
+\section{Referencias}
+\bibliographystyle{ieeetr}
+\bibliography{referencias}
+\end{document}

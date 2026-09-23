@@ -1,0 +1,11 @@
+\newpage
+\section{¿Por qué funciona?}
+\subsection{Estabilidad y validez con el error de consenso}
+
+Con $V = \tfrac{1}{2}a_i^2$ como función de Lyapunov, $v_i = k_1 a_i \cos\alpha_i$ garantiza:
+
+\begin{equation*}
+    \dot{a}_i = -k_1\, a_i \cos^2\alpha_i \;\leq\; 0, \qquad \forall\, k_1 > 0,
+\end{equation*}
+
+es decir, $a_i$ nunca crece: el robot siempre se acerca a su objetivo. La ley solo necesita $a_i,\alpha_i$ actualizados en cada ciclo, sin importar si vienen de una meta fija o de un error de consenso en movimiento; por eso funciona igual de bien con $\mathbf{e}_i$ que con el error original de Ramírez.

@@ -1,0 +1,102 @@
+\section{Robot móvil diferencial}
+
+El robot móvil diferencial es una de las configuraciones más utilizadas en robótica móvil terrestre debido a su simplicidad mecánica, bajo costo y facilidad de control \cite{2001_PVA,Solis2007}. Esta plataforma está compuesta típicamente por dos ruedas motrices dispuestas sobre un mismo eje y accionadas de manera independiente, así como una o más ruedas pasivas que proporcionan soporte y estabilidad.
+
+El movimiento del robot se genera a partir del control diferencial de las velocidades de las ruedas motrices, lo que permite producir desplazamientos lineales y rotacionales. Esta arquitectura impone restricciones cinemáticas inherentes al sistema, las cuales condicionan las direcciones de movimiento instantáneamente realizables y tienen un impacto directo en el diseño de estrategias de control, navegación y evasión de obstáculos \cite{2001_PVA,JGRT_2003}.
+
+\subsection{Suposiciones de modelado}
+
+Para el desarrollo del modelo del robot móvil diferencial, se adoptan las siguientes suposiciones, comúnmente empleadas en la literatura de robótica móvil no holonómica:
+
+\begin{itemize}
+    \item El movimiento del robot se analiza a nivel cinemático, omitiendo efectos dinámicos asociados a fuerzas, torques e inercia.
+    \item Las ruedas motrices ruedan sin deslizamiento sobre la superficie de contacto.
+    \item El robot se desplaza sobre una superficie plana.
+    \item Las velocidades de las ruedas pueden ser controladas de manera directa.
+\end{itemize}
+
+Estas suposiciones permiten obtener un modelo matemático simple y representativo, adecuado para el análisis de navegación autónoma y control de movimiento en entornos bidimensionales, y han sido ampliamente utilizadas en el desarrollo de algoritmos de planeación de movimiento y evasión de obstáculos para robots móviles diferenciales \cite{2001_PVA,JGRT_2003,Solis2007}.
+
+\subsection{Relación entre velocidades y ruedas}
+
+Bajo las suposiciones anteriores, las velocidades lineal y angular del robot están directamente relacionadas con las velocidades angulares de las ruedas motrices. Sea $r$ el radio de las ruedas y $L$ la distancia entre ellas, la relación cinemática se expresa como
+\begin{equation}
+\begin{aligned}
+v &= \frac{r}{2}\left(\omega_R + \omega_L\right), \\
+\omega &= \frac{r}{L}\left(\omega_R - \omega_L\right),
+\end{aligned}
+\end{equation}
+donde $\omega_R$ y $\omega_L$ corresponden a las velocidades angulares de la rueda derecha e izquierda, respectivamente.
+
+Estas expresiones permiten vincular las entradas de control a nivel de actuadores con el movimiento global del robot, y constituyen la base para el diseño de leyes de control y algoritmos de planeación de movimiento en robots móviles diferenciales \cite{2001_PVA,Solis2007}.
+
+\subsection{Modelo cinemático}
+
+El modelo cinemático del robot móvil diferencial se describe mediante un sistema de ecuaciones diferenciales que gobiernan la evolución de su configuración en el plano. Puede expresarse en forma matricial como
+\begin{equation}
+\begin{bmatrix}
+\dot{x} \\
+\dot{y} \\
+\dot{\theta}
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cos\theta & 0 \\
+\sin\theta & 0 \\
+0          & 1
+\end{bmatrix}
+\begin{bmatrix}
+v \\
+\omega
+\end{bmatrix}
+=
+\begin{bmatrix}
+v\cos\theta \\
+v\sin\theta \\
+\omega
+\end{bmatrix},
+\label{eq:cinematica_matricial}
+\end{equation}
+
+de donde se obtiene el conjunto de ecuaciones diferenciales escalares que describen el movimiento del robot:
+\begin{equation}
+\begin{aligned}
+\dot{x} &= v\cos\theta, \\
+\dot{y} &= v\sin\theta, \\
+\dot{\theta} &= \omega.
+\end{aligned}
+\label{eq:cinematica_escalar}
+\end{equation}
+
+Este modelo ha sido ampliamente utilizado para el análisis y diseño de estrategias de navegación y evasión de obstáculos en robots móviles diferenciales sujetos a restricciones no holonómicas \cite{2001_PVA,JGRT_2003}.
+
+\subsection{Restricción no holonómica}
+
+El robot móvil diferencial está sujeto a una restricción no holonómica que impide el desplazamiento lateral instantáneo. A partir de las ecuaciones del modelo cinemático, se tiene que
+\begin{equation*}
+\begin{aligned}
+\dot{x} &= v\cos\theta, \\
+\dot{y} &= v\sin\theta.
+\end{aligned}
+\end{equation*}
+
+Dividiendo ambas expresiones, se obtiene
+\begin{equation}
+\frac{\dot{y}}{\dot{x}} = \frac{v\sin\theta}{v\cos\theta} = \tan\theta.
+\end{equation}
+
+De lo anterior se sigue que
+\begin{equation*}
+\dot{y} = \dot{x}\tan\theta,
+\end{equation*}
+
+por lo que la restricción no holonómica puede expresarse finalmente como
+\begin{equation}
+\dot{y} - \dot{x}\tan\theta = 0.
+\end{equation}
+
+La restricción no holonómica obtenida refleja una limitación fundamental en el movimiento del robot móvil diferencial: la imposibilidad de generar desplazamientos laterales de manera instantánea. Aunque el robot es capaz de alcanzar configuraciones arbitrarias en el plano mediante trayectorias adecuadas, su movimiento en un instante dado se encuentra restringido por su orientación \cite{2001_PVA}.
+
+Esta característica no implica una pérdida de controlabilidad del sistema, sino que condiciona la forma en que deben diseñarse las trayectorias y las leyes de control. En consecuencia, el análisis y la síntesis de estrategias de navegación, evasión de obstáculos y coordinación multi-robot deben considerar explícitamente estas restricciones, ya que constituyen un rasgo intrínseco del comportamiento de los robots móviles diferenciales \cite{JGRT_2003,JGRT_Quintero_2005}.
+
+La naturaleza no lineal y no holonómica del modelo cinemático del robot móvil diferencial hace evidente la necesidad de herramientas de planeación y control que incorporen explícitamente dichas restricciones durante la generación del movimiento. En particular, los enfoques basados en la representación del entorno en el espacio de velocidades han demostrado ser especialmente adecuados para este tipo de plataformas, ya que permiten garantizar comportamientos continuos y libres de colisión respetando las limitaciones cinemáticas del sistema \cite{2001_PVA,JGRT_2003,JGRT_Quintero_2003}. Este enfoque constituye la base del algoritmo de Proyección de Velocidad, el cual será abordado en la siguiente sección.

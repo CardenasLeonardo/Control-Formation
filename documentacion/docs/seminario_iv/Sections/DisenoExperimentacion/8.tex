@@ -1,0 +1,54 @@
+\section{Trayectoria de Navegación Desafiante}
+
+La estructura virtual recorre una trayectoria compleja con múltiples lazos y cambios de dirección, exigiendo al esquema de consenso mantener la formación en V pese a las curvas cerradas:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{Pics/vs_formacion_desafiante_finales.pdf}
+\caption{Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V}
+\label{fig:vs_formacion_desafiante_finales}
+\end{figure}
+
+\newpage
+\section{Trayectoria de Navegación Desafiante}
+
+\begin{figure}[H]
+\centering
+\ifshow
+    \animategraphics[autoplay,loop,width=0.42\linewidth]{10}{Pics/vs_formacion_desafiante_frames/frame-}{0}{1466}
+\else
+    \includegraphics[width=0.42\linewidth]{Pics/vs_formacion_desafiante_frames/frame-300.png}
+\fi
+\caption{Simulación en Gazebo de la trayectoria de navegación desafiante}
+\end{figure}
+
+\newpage
+\section{Trayectoria de Navegación Desafiante}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{Pics/vs_formacion_desafiante_error_promedio.pdf}
+    \caption{Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar}
+    \label{fig:vs_formacion_desafiante_error_promedio}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.42\textwidth}
+    \centering
+    \footnotesize
+    \begin{tabular}{lcc}
+    \toprule
+    \textbf{Robot} & \textbf{Medio (m)} & \textbf{Máx. (m)} \\
+    \midrule
+    robot0 & 0.47 & 2.50 \\
+    robot1 & 0.47 & 2.50 \\
+    robot2 & 0.70 & 3.05 \\
+    robot3 & 0.51 & 2.50 \\
+    robot4 & 0.63 & 2.53 \\
+    \midrule
+    \textbf{Grupo} & \textbf{0.56} & \textbf{3.05} \\
+    \bottomrule
+    \end{tabular}
+\end{minipage}
+\end{figure}

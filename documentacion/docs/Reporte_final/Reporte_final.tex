@@ -1,0 +1,170 @@
+
+%% AVISO IMPORTANTE:
+%%
+%% Reporte final de la estrategia de control propuesta, derivado del
+%% proyecto TopTam (template TopTamaulipas, basado en acmart sigconf).
+%% A diferencia de TopTam.tex, este reporte se centra directamente en
+%% la solución (Estructura Virtual + Consenso + Ley de Control + PVA +
+%% Bordeo individual con reincorporación), sin revisión de antecedentes
+%% ni estado del arte por autor -- ver Sections/Introduction.tex.
+%%
+%% Organización del proyecto (igual que TopTam):
+%%   Sections/          contenido del cuerpo del artículo, un archivo por sección
+%%   Pics/              figuras (.pdf/.png) referenciadas desde Sections/
+%%   Reporte_final.tex  documento maestro: solo \input, sin contenido propio
+
+\documentclass[sigconf]{acmart}
+
+%% Datos del libro electrónico, a ser incluidos más adelante por los organizadores.
+\setcopyright{rightsretained} %Uncomment this to keep your rights!
+\setcopyright{CCBY} %Uncomment this to publish your work under Creative Commons!
+\copyrightyear{2026}
+\acmYear{2026}
+\acmDOI{}
+
+%% These commands are for a PROCEEDINGS abstract or paper.
+\acmConference[]{TopTamaulipas 2026}{Noviembre, 2026}{Ciudad Victoria, TAMPS}
+\acmBooktitle{Título por definir}
+\acmPrice{}
+\acmISBN{XXXXXXXXXXXX}
+
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+%% acmart (vía newtxmath) ya define \Bbbk; se libera para que amssymb no
+%% aborte con "Command \Bbbk already defined" en algunas distros de TeX Live.
+\let\Bbbk\relax
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{subcaption}
+%% stfloats habilita colocar un figure* al fondo de página ([b]) en
+%% documentos a dos columnas, que LaTeX no soporta de forma nativa.
+\usepackage{stfloats}
+%% placeins permite fijar barreras (\FloatBarrier) que impiden a las
+%% figuras migrar a páginas anteriores, para agrupar los resultados.
+\usepackage{placeins}
+%% afterpage difiere el material al inicio de la página siguiente, lo
+%% que permite agrupar figuras de ancho completo (figure*), sobre las
+%% que \FloatBarrier no tiene efecto.
+\usepackage{afterpage}
+\usetikzlibrary{positioning, arrows.meta, calc}
+
+%% Se relajan los límites por defecto de LaTeX para flotantes, que de
+%% otro modo impiden que dos figuras de ancho completo (el pipeline y
+%% los tres pasos de la Estructura Virtual) compartan el tope de una
+%% misma página, empujando la segunda a la página siguiente.
+\setcounter{topnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.97}
+\renewcommand{\textfraction}{0.03}
+\renewcommand{\floatpagefraction}{0.60}
+%% Los de arriba solo rigen floats de UNA columna; figure* (ancho
+%% completo, dos columnas) usa un juego de parámetros aparte
+%% (\dbltopfraction, \dblfloatpagefraction) que por defecto son mucho
+%% más estrictos y sistemáticamente empujan un figure* fuera de una
+%% página con bastante texto ya colocado. Se relajan igual, para que
+%% la Figura 2 (diagrama de bloques) pueda quedar al fondo de la
+%% página 1 junto a la Introducción.
+\setcounter{dbltopnumber}{2}
+\renewcommand{\dbltopfraction}{0.97}
+\renewcommand{\dblfloatpagefraction}{0.60}
+%%
+
+%% Diagramas traídos del Seminario IV
+\input{Sections/DiagramaPipeline}
+\input{Sections/DiagramaEstructuraVirtual}
+
+%% Inicio del cuerpo del artículo.
+\begin{document}
+
+%% "title" tiene un parámetro opcional, que le permite a los autores definir un título corto que aparece en los encabezados.
+\title{Control de Formación con Evasión de Colisiones para Sistemas Multi-Agente No Holonómicos}
+
+%% ------------------ A U T O R E S ------------------
+\input{Sections/Authors}
+
+%% Título y autores en encabezado (versiones cortas para que no choquen
+%% con "TopTamaulipas 2026, Noviembre, 2026, Ciudad Victoria, TAMPS" en
+%% la cabecera de página).
+\renewcommand{\shorttitle}{Control de Formación con Evasión de Colisiones}
+\renewcommand{\shortauthors}{Cárdenas Martínez y Ramírez Torres}
+\renewcommand{\tablename}{Tabla}
+
+%% Quita el bloque "Citar como:" (bibliographic reference block) que
+%% acmart genera por defecto junto al ISBN/DOI de la portada.
+\settopmatter{printacmref=false}
+
+%% Quita el sello de licencia (logo CC + texto), para liberar espacio
+%% en la columna izquierda de la página 1. printpermission no es una
+%% clave válida de \settopmatter (solo printccs/printacmref/printfolios
+%% lo son) -- se anula el flag interno directamente, DESPUÉS de los
+%% \setcopyright{...} de arriba, que lo vuelven a poner en true.
+\makeatletter
+\@printpermissionfalse
+\makeatother
+
+%% Quita TODO el bloque de pie de página 1 (evento "TopTamaulipas 2026,
+%% Noviembre, 2026, Ciudad Victoria, TAMPS", "© 2026 Por los autores.",
+%% "ISBN XXXXXXXXXXXX.") y su línea horizontal de separación. Todo ese
+%% bloque se implementa en acmart como una nota al pie especial
+%% (\footnotetextcopyrightpermission), con su propia \footnoterule --
+%% se redefine esa nota como vacía en vez de tocar la clase.
+\renewcommand{\footnotetextcopyrightpermission}[1]{}
+
+%% ------------------ R E S U M E N ---------------------------
+%% Sin resumen en este reporte: se prioriza que la Introducción arranque
+%% al inicio de la columna derecha de la página 1, con cada párrafo
+%% dedicado a una parte de la estrategia (ver Sections/Introduction.tex).
+
+%% ---------------- P A L A B R A S    C L A V E ---------------------------
+%% Quitadas de este reporte por pedido explícito: sin Keywords.
+
+%% Creación de la primera parte del documento formateado, incluyendo título y autores.
+\maketitle
+
+%% Diagrama de bloques (Figura 1): fijado aquí, en la página 1, al
+%% fondo, ANTES de \input{Sections/Introduction}.
+%%
+%% Este \begin{figure*} debe ir en ESTA posición exacta, aunque la
+%% Introducción (dos columnas) se tipografíe primero en el documento
+%% final: LaTeX solo considera colocar un figure* al fondo de la
+%% página ACTUAL si aparece en el código con margen antes de que esa
+%% página termine de llenarse de texto. Puesto después de contenido
+%% ya tipografiado de dos columnas (p. ej. dentro de Sections/2.tex,
+%% después del texto de la sección), termina siempre en una página
+%% posterior, sin importar cuánto se relajen \dbltopfraction /
+%% \dblfloatpagefraction ni cuánto se recorte el texto anterior.
+%% NO MOVER este bloque a otro archivo/posición sin volver a probar
+%% que la figura sigue cayendo en la página 1.
+\begin{figure*}[!b]
+    \centering
+    \DiagramaEstructuraVirtual
+    \caption{Diagrama de bloques de la estrategia de control propuesta. La Estructura Virtual genera la referencia de la formación, el Aire calcula la vecindad de cada robot, y el bloque de Consenso, Ley de Control, PVA y Bordeo se repite por cada agente $i$ hasta producir el comando final.}
+    \label{fig:scheme}
+\end{figure*}
+
+%% -------------- I N T R O D U C C I Ó N   Y   F O R M U L A C I Ó N ----
+%% Introducción y Formulación del Problema fusionadas en una sola sección
+%% (Sections/Introduction.tex): el planteamiento formal se presenta junto
+%% con la estrategia propuesta como respuesta natural a él, en vez de
+%% como dos secciones separadas. Sections/1.tex (Formulación del
+%% Problema aislada) queda sin usar tras esta fusión.
+\input{Sections/Introduction}
+
+%% ----------------- S E C C I O N E S --------------
+\input{Sections/2}
+\input{Sections/3}
+
+%% -------------- C O N C L U S I O N E S ------------------
+\input{Sections/Conclusion}
+
+%% -------------- B I B L I O G R A F Í A ------------------
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{References}
+
+\end{document}
+\endinput

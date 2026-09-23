@@ -1,0 +1,43 @@
+\section{Introducción}
+
+Los sistemas multi-agente que operan en formación han atraído una atención significativa por parte de la comunidad investigadora debido a su potencial en aplicaciones como búsqueda y rescate, vigilancia, y automatización industrial~\cite{chen2023survey}.
+
+Coordinar a un grupo de robots móviles para mantener una configuración geométrica deseada mientras evaden obstáculos en su entorno sigue siendo, sin embargo, un problema abierto. La mayoría de los enfoques existentes modelan a los agentes como partículas holonómicas, abstrayendo las restricciones cinemáticas inherentes a las plataformas robóticas reales. Si bien esta simplificación produce leyes de control tratables, compromete la fidelidad de las soluciones resultantes cuando se implementan en robots de tracción diferencial, una de las plataformas más utilizadas en tareas de navegación industrial.
+
+La estrategia propuesta se construye integrando principios que la literatura ha abordado por separado: la coordinación del movimiento de un grupo como cuerpo rígido, el anclaje de cada agente a una referencia sin depender de un único líder, y una representación de los obstáculos consistente con las restricciones de un robot no holonómico. La siguiente revisión sitúa estos antecedentes, identificando en cada caso los elementos que se retoman y adaptan en este trabajo.
+
+\subsection{Consenso en Sistemas Multi-Agente}
+
+Jadbabaie et al.~\cite{jadbabaie2003} establecieron las bases del consenso distribuido mediante reglas de vecino más cercano, probando que agentes autónomos convergen a un estado común sin coordinación centralizada, bajo el protocolo
+
+\begin{equation}
+    \dot{\mathbf{x}}_i = \sum_{j \in \mathcal{N}_i} a_{ij}(\mathbf{x}_j-\mathbf{x}_i),
+    \label{eq:jadbabaie}
+\end{equation}
+
+\noindent donde $\mathbf{x}_i$ es el estado del agente $i$, $\mathcal{N}_i$ es el conjunto de agentes vecinos de $i$ con los que existe comunicación activa, $\mathbf{x}_j$ es el estado de cada vecino $j \in \mathcal{N}_i$, y $a_{ij} > 0$ es el peso que el agente $i$ asigna a la información recibida de $j$. Este resultado es puramente de consenso: no incorpora una noción de formación ni restricciones cinemáticas.
+
+\subsection{Formación con Seguimiento de Líder}
+
+Koulong y Pakniyat~\cite{koulong2024distributed} extienden el consenso a un esquema de sincronización líder-seguidores, en el que cada agente $i$ pondera tanto el consenso relativo con sus vecinos como el acoplamiento a una referencia común (el líder), retroalimentando una ley de control junto con la dinámica estimada por una red neuronal y una repulsión de campos potenciales para evasión de obstáculos. Aunque esta arquitectura sí considera consenso, formación y evasión de forma conjunta, la referencia de formación depende de la posición física de un único robot líder, y la evasión se basa en campos potenciales isotrópicos.
+
+\subsection{Formación con Estructura Virtual}
+
+Siwek~\cite{siwek2024consensus} propone en cambio organizar el control en dos capas: una capa maestra que calcula la trayectoria y configuración deseada del grupo, y una capa de seguimiento replicada en cada robot. Zhen et al.~\cite{zhen2022formation} llevan esta idea más lejos y conciben la formación como un cuerpo rígido virtual al que los vehículos se adhieren, en lugar de perseguir a un líder físico, asignando a cada agente $i$ una posición deseada
+
+\begin{equation}
+    \mathbf{p}_{r_i} = \mathbf{p}_r + R(\theta)\,L\,\mathbf{r}_i
+    \label{eq:vs_antecedente}
+\end{equation}
+
+\noindent dentro de dicho cuerpo, donde $\mathbf{p}_{r_i}$ es la posición deseada del agente $i$, $\mathbf{p}_r$ es el punto de referencia de la estructura (análogo a un centroide), $R(\theta)$ es la matriz de rotación que orienta la formación según el ángulo $\theta$, $L$ es un factor de escala de la formación, y $\mathbf{r}_i$ es la posición fija del agente $i$ respecto a $\mathbf{p}_r$, antes de rotar y escalar. 
+
+Este principio de desacoplamiento entre la planeación del movimiento del grupo y el control individual es el que retoma este trabajo, aunque ninguno de los dos aborda restricciones no holonómicas ni combina la estructura virtual con un protocolo de consenso entre vecinos.
+
+\subsection{Evasión de Colisiones}
+
+Ramírez y Zeghloul~\cite{ramirez2001control} modelan cada obstáculo como una restricción lineal en el espacio de velocidades del robot, es decir, en el plano formado por su velocidad lineal $v$ y su velocidad angular $\omega$, restricción que depende de la dirección relativa del obstáculo respecto al robot. El conjunto de estas restricciones define el Polígono de Velocidades Admisibles (PVA), una representación anisotrópica consistente con la cinemática no holonómica del robot diferencial, a diferencia de los campos potenciales isotrópicos comúnmente empleados en la literatura, que tratan al robot y al obstáculo como partículas puntuales. Esta representación es la que se adopta en este trabajo.
+
+\subsection{Integración de Estrategias}
+
+Ningún trabajo previo combina, sin embargo, consenso, formación como cuerpo rígido, restricciones no holonómicas y evasión anisotrópica de manera simultánea. Este trabajo integra las cuatro: retoma el protocolo de consenso de~\cite{jadbabaie2003,ren2006consensus} y lo adapta para anclar a cada robot tanto a sus vecinos activos como a su posición ideal dentro de una Estructura Virtual que planea el movimiento del grupo como cuerpo rígido, generalizando a~\cite{zhen2022formation} y sustituyendo, siguiendo el principio de~\cite{koulong2024distributed}, la posición fija de un líder por dicha referencia dinámica; la velocidad resultante se traduce en un comando mediante la ley de control no holonómica de~\cite{ramirez2001control}, cuyo Polígono de Velocidades Admisibles resuelve además la evasión de colisiones.

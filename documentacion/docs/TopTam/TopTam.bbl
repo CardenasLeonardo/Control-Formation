@@ -1,0 +1,142 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{8}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{}, \showDOI{}, and \showURL{}.  The latter two
+%%% do not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showDOI}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showDOI #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showDOI      \undefined \def \showDOI       #1{#1}\fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+
+\bibitem[Chen et~al\mbox{.}(2023)]%
+        {chen2023survey}
+\bibfield{author}{\bibinfo{person}{Q. Chen}, \bibinfo{person}{Y. Wang},
+  \bibinfo{person}{Y. Jin}, \bibinfo{person}{T. Wang}, \bibinfo{person}{X.
+  Nie}, {and} \bibinfo{person}{T. Yan}.} \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{A Survey of An Intelligent Multi-Agent Formation
+  Control}.
+\newblock \bibinfo{journal}{\emph{Applied Sciences}} \bibinfo{volume}{13},
+  \bibinfo{number}{10} (\bibinfo{year}{2023}), \bibinfo{pages}{5934}.
+\newblock
+
+
+\bibitem[Jadbabaie et~al\mbox{.}(2003)]%
+        {jadbabaie2003}
+\bibfield{author}{\bibinfo{person}{Ali Jadbabaie}, \bibinfo{person}{Jie Lin},
+  {and} \bibinfo{person}{A.~Stephen Morse}.} \bibinfo{year}{2003}\natexlab{}.
+\newblock \showarticletitle{Coordination of Groups of Mobile Autonomous Agents
+  Using Nearest Neighbor Rules}.
+\newblock \bibinfo{journal}{\emph{IEEE Trans. Automat. Control}}
+  \bibinfo{volume}{48}, \bibinfo{number}{6} (\bibinfo{year}{2003}),
+  \bibinfo{pages}{988--1001}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1109/TAC.2003.812781}
+\showDOI{\tempurl}
+
+
+\bibitem[Khatib(1986)]%
+        {Khatib1986}
+\bibfield{author}{\bibinfo{person}{Oussama Khatib}.}
+  \bibinfo{year}{1986}\natexlab{}.
+\newblock \showarticletitle{Real-time obstacle avoidance for manipulators and
+  mobile robots}.
+\newblock \bibinfo{journal}{\emph{International Journal of Robotics Research}}
+  \bibinfo{volume}{5}, \bibinfo{number}{1} (\bibinfo{year}{1986}),
+  \bibinfo{pages}{90--98}.
+\newblock
+
+
+\bibitem[Koulong and Pakniyat(2024)]%
+        {koulong2024distributed}
+\bibfield{author}{\bibinfo{person}{Armel Koulong} {and} \bibinfo{person}{Ali
+  Pakniyat}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{Distributed Adaptive Consensus with Obstacle and
+  Collision Avoidance for Networks of Heterogeneous Multi-Agent Systems}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2410.08440}}
+  (\bibinfo{year}{2024}).
+\newblock
+\showeprint[arxiv]{2410.08440}~[eess.SY]
+
+
+\bibitem[Ram{\'i}rez and Zeghloul(2001)]%
+        {ramirez2001control}
+\bibfield{author}{\bibinfo{person}{Gabriel Ram{\'i}rez} {and}
+  \bibinfo{person}{Sa{\"i}d Zeghloul}.} \bibinfo{year}{2001}\natexlab{}.
+\newblock \showarticletitle{Collision-free path planning for nonholonomic
+  mobile robots using a new obstacle representation in the velocity space}.
+\newblock \bibinfo{journal}{\emph{Robotica}} \bibinfo{volume}{19},
+  \bibinfo{number}{5} (\bibinfo{year}{2001}), \bibinfo{pages}{543--555}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1017/S0263574700003368}
+\showDOI{\tempurl}
+
+
+\bibitem[Ren(2006)]%
+        {ren2006consensus}
+\bibfield{author}{\bibinfo{person}{Wei Ren}.} \bibinfo{year}{2006}\natexlab{}.
+\newblock \showarticletitle{Consensus Based Formation Control Strategies for
+  Multi-vehicle Systems}. In \bibinfo{booktitle}{\emph{Proceedings of the 2006
+  American Control Conference}}. \bibinfo{pages}{4237--4242}.
+\newblock
+
+
+\bibitem[Siwek(2024)]%
+        {siwek2024consensus}
+\bibfield{author}{\bibinfo{person}{M. Siwek}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{Consensus-Based Formation Control with Time
+  Synchronization for a Decentralized Group of Mobile Robots}.
+\newblock \bibinfo{journal}{\emph{Sensors}} \bibinfo{volume}{24},
+  \bibinfo{number}{12} (\bibinfo{year}{2024}), \bibinfo{pages}{3717}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.3390/s24123717}
+\showDOI{\tempurl}
+
+
+\bibitem[Zhen et~al\mbox{.}(2022)]%
+        {zhen2022formation}
+\bibfield{author}{\bibinfo{person}{Qingzhe Zhen}, \bibinfo{person}{Lei Wan},
+  \bibinfo{person}{Yulong Li}, {and} \bibinfo{person}{Dapeng Jiang}.}
+  \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{Formation Control of a Multi-{AUVs} System Based on
+  Virtual Structure and Artificial Potential Field on {SE(3)}}.
+\newblock \bibinfo{journal}{\emph{Ocean Engineering}}  \bibinfo{volume}{253}
+  (\bibinfo{year}{2022}), \bibinfo{pages}{111148}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1016/j.oceaneng.2022.111148}
+\showDOI{\tempurl}
+
+
+\end{thebibliography}

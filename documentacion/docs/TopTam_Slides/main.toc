@@ -1,0 +1,24 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {chapter}{Hacia los movimientos en formación}{3}{section*.1}%
+\contentsline {section}{Sistemas Multi Robot}{4}{section*.3}%
+\contentsline {section}{Planteamiento del Problema}{5}{section*.4}%
+\contentsline {chapter}{Propuesta de solución}{6}{section*.5}%
+\contentsline {section}{Arquitectura de la propuesta}{7}{section*.6}%
+\contentsline {section}{Estructura Virtual}{8}{section*.8}%
+\contentsline {section}{Error de formación y consenso con vecinos}{9}{section*.10}%
+\contentsline {section}{Ley de control no holonómica}{10}{section*.12}%
+\contentsline {section}{Detección de obstáculos}{11}{section*.15}%
+\contentsline {chapter}{Experimentación}{12}{section*.16}%
+\contentsline {section}{Consenso Promedio}{13}{section*.18}%
+\contentsline {section}{Consenso con Seguimiento de Líder}{14}{section*.20}%
+\contentsline {section}{Consenso con Mantenimiento de Formación}{15}{section*.22}%
+\contentsline {section}{Estructura Virtual}{16}{section*.24}%
+\contentsline {section}{Estructura Virtual con Generador de Trayectoria}{17}{section*.26}%
+\contentsline {section}{Trayectoria de Navegación Desafiante}{18}{section*.28}%
+\contentsline {section}{Evasión de Obstáculos con PVA}{19}{section*.30}%
+\contentsline {section}{PVA: Bloqueo de un Robot}{20}{section*.32}%
+\contentsline {section}{PVA: Dos Robots de Frente}{21}{section*.34}%
+\contentsline {chapter}{Trabajo futuro}{22}{section*.35}%
+\contentsline {section}{Trabajo futuro}{23}{section*.36}%
+\contentsline {chapter}{Referencias}{24}{section*.37}%
+\contentsline {section}{Referencias}{25}{section*.38}%

@@ -1,0 +1,54 @@
+\section{Estructura Virtual}
+
+Los seguidores mantienen su ancla dentro de la V mientras la estructura virtual recorre una trayectoria curva, propagando el efecto látigo en los giros bruscos:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{Pics/vs_formacion_finales.pdf}
+\caption{Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V}
+\label{fig:vs_formacion_finales}
+\end{figure}
+
+\newpage
+\section{Estructura Virtual}
+
+\begin{figure}[H]
+\centering
+\ifshow
+    \animategraphics[autoplay,loop,width=0.42\linewidth]{10}{Pics/vs_formacion_frames/frame-}{0}{759}
+\else
+    \includegraphics[width=0.42\linewidth]{Pics/vs_formacion_frames/frame-300.png}
+\fi
+\caption{Simulación en Gazebo de la estructura virtual (trayectoria cuadrada)}
+\end{figure}
+
+\newpage
+\section{Estructura Virtual}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{Pics/vs_formacion_error_promedio.pdf}
+    \caption{Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar}
+    \label{fig:vs_formacion_error_promedio}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.42\textwidth}
+    \centering
+    \footnotesize
+    \begin{tabular}{lcc}
+    \toprule
+    \textbf{Robot} & \textbf{Medio (m)} & \textbf{Máx. (m)} \\
+    \midrule
+    robot0 & 0.46 & 2.58 \\
+    robot1 & 0.47 & 2.58 \\
+    robot2 & 0.53 & 2.50 \\
+    robot3 & 0.53 & 2.73 \\
+    robot4 & 0.61 & 2.60 \\
+    \midrule
+    \textbf{Grupo} & \textbf{0.52} & \textbf{2.73} \\
+    \bottomrule
+    \end{tabular}
+\end{minipage}
+\end{figure}

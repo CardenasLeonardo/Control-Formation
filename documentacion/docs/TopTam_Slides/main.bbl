@@ -1,0 +1,23 @@
+\begin{thebibliography}{1}
+
+\bibitem{CatmullRom1974}
+E.~Catmull and R.~Rom, ``A class of local interpolating splines,'' in {\em
+  Computer Aided Geometric Design} (R.~E. Barnhill and R.~F. Riesenfeld, eds.),
+  pp.~317--326, Academic Press, 1974.
+
+\bibitem{koulong2024distributed}
+A.~Koulong and A.~Pakniyat, ``Distributed adaptive consensus with obstacle and
+  collision avoidance for networks of heterogeneous multi-agent systems,'' {\em
+  arXiv preprint arXiv:2410.08440}, 2024.
+
+\bibitem{ramirez2001control}
+G.~Ram{\'i}rez and S.~Zeghloul, ``Collision-free path planning for nonholonomic
+  mobile robots using a new obstacle representation in the velocity space,''
+  {\em Robotica}, vol.~19, no.~5, pp.~543--555, 2001.
+
+\bibitem{ShohamLeytonBrown2009}
+Y.~Shoham and K.~Leyton-Brown, {\em Multiagent Systems: Algorithmic,
+  Game-Theoretic, and Logical Foundations}.
+\newblock Cambridge, UK: Cambridge University Press, 2009.
+
+\end{thebibliography}

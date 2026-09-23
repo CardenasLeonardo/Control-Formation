@@ -1,0 +1,23 @@
+\section{Evasión de Obstáculos con PVA}
+
+El robot recorre un circuito cuadrado esquivando cuatro obstáculos mediante el Polígono de Velocidades Admisibles:
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \ifshow
+        \animategraphics[autoplay,loop,height=3.2cm]{10}{Pics/demo_pva_frames/frame-}{0}{440}
+    \else
+        \includegraphics[height=3.2cm]{Pics/demo_pva_frames/frame-150.png}
+    \fi
+    \caption{Simulación en Gazebo de la evasión de obstáculos con PVA}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[height=3.2cm]{Pics/demo_pva_finales.pdf}
+    \caption{Trayectoria del robot esquivando los cuatro obstáculos del circuito}
+    \label{fig:demo_pva_finales}
+\end{minipage}
+\end{figure}

@@ -1,0 +1,14 @@
+\section{Hipótesis}
+
+El diseño de estrategias de navegación y evasión de obstáculos para sistemas multi-robot continúa siendo un problema abierto, particularmente cuando se buscan esquemas descentralizados que garanticen seguridad, convergencia y escalabilidad. Con el fin de facilitar el análisis y el diseño de estas estrategias, es común en la literatura introducir simplificaciones en los modelos de los robots, especialmente en lo referente a su dinámica y a la representación del entorno. Si bien estas aproximaciones permiten reducir la complejidad del problema, también plantean el reto de respetar las restricciones físicas inherentes a las plataformas reales.
+
+En el caso de los robots móviles diferenciales, una de las principales restricciones corresponde a su carácter no holonómico, lo que impide movimientos arbitrarios en el plano y condiciona de manera directa el diseño de leyes de control y planificación de movimiento. La incorporación explícita de estas restricciones resulta fundamental para garantizar que las estrategias desarrolladas sean compatibles con plataformas robóticas reales.
+
+Por otro lado, los algoritmos de consenso han demostrado ser herramientas eficaces para la coordinación y la navegación en formación de sistemas multiagente, al permitir que comportamientos colectivos emerjan a partir de interacciones locales. Sin embargo, la integración de mecanismos de evasión de obstáculos dentro de estos esquemas, manteniendo tanto la descentralización como el respeto a las restricciones no holonómicas, sigue siendo un desafío relevante. En este contexto, los métodos basados en campos potenciales han sido ampliamente utilizados, aunque presentan limitaciones conocidas como la aparición de mínimos locales.
+
+A partir de estas consideraciones, se plantea la siguiente hipótesis de investigación:
+
+\begin{quote}
+\textit{La integración del Polígono de Velocidades Admisibles (PVA) en un esquema de planificación de movimiento basado en estructura virtual y consenso, respetando la restricción no holonómica de robots móviles diferenciales, mejora la convergencia hacia una formación predefinida y reduce las colisiones en un sistema multiagente en comparación con métodos basados en campos de potencial.}
+\end{quote}
+

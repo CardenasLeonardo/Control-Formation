@@ -1,0 +1,53 @@
+\section{Gazebo}
+\subsection{Simulación Física del Escenario}
+
+Gazebo  \textbf{simula} el escenario donde percibe, modela y decide cada agente, incorporando sensores, objetos estáticos,móviles, fenómenos físicos, etc.
+
+\begin{center}
+\begin{tikzpicture}[
+  scale=0.9, every node/.style={scale=0.9},
+  font=\fontfamily{ptm}\selectfont\scriptsize,
+  >={Stealth[length=2mm]},
+  block/.style={draw, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+]
+  \node[block] (P) {Percibir};
+  \node[block, right=0.85cm of P] (M) {Modelar};
+  \node[block, right=0.85cm of M] (D) {Decidir};
+
+  % --- Escenario / Gazebo de entrada (izquierda) ---
+  \node[block, left=1.35cm of P] (Env) {Escenario\\Gazebo};
+  \draw[->] (Env.east) -- node[above]{\itshape sensor} (P.west);
+
+  % --- Escenario / Gazebo de salida (derecha) ---
+  \node[block, right=1.35cm of D] (Env2) {Escenario\\Gazebo};
+  \draw[->] (D.east) -- node[above]{\itshape acción} (Env2.west);
+
+  \draw[->] (P) -- (M);
+  \draw[->] (M) -- (D);
+
+  \draw[dashed, orange!90!black] ($(Env.north west)+(-0.2,0.2)$) rectangle ($(Env.south east)+(0.2,-0.2)$);
+  \draw[dashed, orange!90!black] ($(Env2.north west)+(-0.2,0.2)$) rectangle ($(Env2.south east)+(0.2,-0.2)$);
+
+  \draw[dashed, green!60!black] ($(P.north west)+(-0.2,0.2)$) rectangle ($(D.south east)+(0.2,-0.2)$);
+
+  \node[below=0.08cm of M] (dots) {$\boldsymbol{\vdots}$};
+  \node[below=0.03cm of dots] {\itshape $i$-ésimo agente};
+
+  % --- Leyenda ---
+  \coordinate (legAnchor) at ($(D.east) + (0.8,-2.3)$);
+
+  \coordinate (leg1) at ($(legAnchor) + (0,0.6)$);
+  \draw[dashed, orange!90!black] (leg1) rectangle ++(0.5,0.4);
+  \node[anchor=west] at ($(leg1) + (0.65,0.2)$) {\footnotesize Gazebo};
+
+  \coordinate (leg2) at ($(legAnchor) + (0,0.0)$);
+  \draw[dashed, green!60!black] (leg2) rectangle ++(0.5,0.4);
+  \node[anchor=west] at ($(leg2) + (0.65,0.2)$) {\footnotesize ROS por agente};
+
+  \coordinate (leg3) at ($(legAnchor) + (0,-0.6)$);
+  \draw[->] ($(leg3)+(0,0.2)$) -- ++(0.5,0);
+  \node[anchor=west] at ($(leg3) + (0.65,0.2)$) {\footnotesize comunicación nodo-nodo};
+\end{tikzpicture}
+\captionof{figure}{Escenario simulado en Gazebo dentro del pipeline de un agente.}
+\label{fig:pipeline_gazebo}
+\end{center}

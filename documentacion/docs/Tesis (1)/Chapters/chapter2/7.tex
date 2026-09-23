@@ -1,0 +1,42 @@
+\section{Evasión de obstáculos}
+
+Si bien la ley de control presentada anteriormente garantiza la convergencia estable del robot móvil hacia una posición objetivo en un entorno libre, los escenarios reales de operación rara vez se encuentran desprovistos de obstáculos. En aplicaciones de robótica de servicio, el robot debe interactuar de manera continua con un entorno dinámico y no estructurado, donde la presencia de objetos, paredes o agentes móviles impone restricciones adicionales sobre su movimiento.
+
+En este contexto, el problema de navegación no puede abordarse únicamente como un problema de regulación hacia una meta, sino que requiere incorporar mecanismos de evasión de obstáculos que permitan modificar el movimiento del robot de manera reactiva, garantizando al mismo tiempo la seguridad y la estabilidad del sistema.
+
+\section{Polígono de Velocidades Admisibles}
+
+La evasión de obstáculos constituye uno de los problemas fundamentales en la navegación autónoma de robots móviles, particularmente cuando se consideran plataformas con restricciones no holonómicas y entornos parcialmente desconocidos. En este contexto, los métodos de planeación local han recibido una atención considerable debido a su capacidad para operar en tiempo real utilizando únicamente información local del entorno, sin requerir un modelo global completo.
+
+Entre las estrategias clásicas de evasión se encuentran los métodos basados en campos de potencial artificiales. No obstante, estos enfoques presentan limitaciones bien conocidas, como la aparición de mínimos locales y comportamientos oscilatorios, especialmente en escenarios con geometrías complejas o con múltiples agentes. Como alternativa a estos métodos, Ramírez y Zeghloul propusieron el enfoque del \textit{Polígono de Velocidades Admisibles} (PVA), el cual formula el problema de evasión de obstáculos directamente en el espacio de velocidades del robot, respetando explícitamente las restricciones no holonómicas del sistema \cite{2001_PVA}.
+
+\subsection{Idea fundamental del PVA}
+
+El enfoque del Polígono de Velocidades Admisibles se basa en la observación de que, para un robot móvil diferencial, la evasión de obstáculos puede plantearse como un problema de selección de velocidades instantáneas seguras. En lugar de modificar fuerzas o potenciales en el espacio de configuración, el método representa la influencia de los obstáculos como restricciones geométricas en el espacio de velocidades del robot.
+
+En este marco, cada obstáculo dentro de una zona de influencia genera una restricción que limita la tasa de acercamiento del robot hacia dicho obstáculo. Estas restricciones se construyen a partir de la distancia mínima entre el robot y el obstáculo, así como de una distancia de seguridad predefinida. De esta manera, se impone una cota superior sobre la componente de la velocidad del robot dirigida hacia el obstáculo \cite{2001_PVA}.
+
+El conjunto de todas las restricciones generadas por los obstáculos presentes, junto con los límites físicos de velocidad del robot, define una región convexa en el espacio de velocidades, denominada \textit{Polígono de Velocidades Admisibles}. Este polígono representa el conjunto de todas las velocidades instantáneas que el robot puede aplicar sin riesgo de colisión, respetando simultáneamente sus capacidades cinemáticas y las restricciones no holonómicas.
+
+\subsection{Formulación de las restricciones en el espacio de velocidades}
+
+Sea \( \mathbf{v} = [v \ \omega]^T \) el vector de velocidades del robot móvil diferencial. Para cada obstáculo detectado, se define una restricción de la forma
+\begin{equation}
+(\mathbf{v} + \omega \, \hat{\mathbf{k}} \times \overrightarrow{RP}) \cdot \mathbf{n}
+\leq
+\xi \frac{d - d_s}{d_i - d_s},
+\end{equation}
+
+donde \( \overrightarrow{RP} \) es el vector que une el centro del robot con el punto más cercano del obstáculo, \( \mathbf{n} \) es el vector normal dirigido desde el obstáculo hacia el robot, \( d \) es la distancia actual al obstáculo, \( d_s \) es la distancia de seguridad y \( d_i \) define el radio de influencia del obstáculo. El parámetro \( \xi \) controla la velocidad máxima permitida en dirección al obstáculo \cite{2001_PVA}.
+
+Esta desigualdad impone una semirrecta límite en el espacio de velocidades, de modo que cualquier velocidad que satisfaga la restricción garantiza que el robot no se acerque al obstáculo a una tasa peligrosa. La intersección de todas estas restricciones define el polígono de velocidades admisibles.
+
+\subsection{Selección de la velocidad segura}
+
+Una vez construido el Polígono de Velocidades Admisibles, el problema de evasión de obstáculos se reduce a seleccionar, en cada instante de tiempo, una velocidad perteneciente a dicho polígono. En la formulación original, esta selección se realiza proyectando una velocidad deseada —por ejemplo, aquella generada por un módulo de navegación o seguimiento de trayectoria— sobre el conjunto de velocidades admisibles \cite{2001_PVA}.
+
+Este procedimiento garantiza que el robot mantenga un comportamiento continuo y estable, evitando colisiones sin introducir discontinuidades abruptas en las señales de control. Además, al operar directamente en el espacio de velocidades, el método resulta particularmente adecuado para integrarse con esquemas de control y coordinación en sistemas multi-robot.
+
+\subsection{Ventajas del enfoque PVA}
+
+El enfoque del Polígono de Velocidades Admisibles presenta diversas ventajas frente a métodos clásicos de evasión. En particular, evita la aparición de mínimos locales asociados a campos de potencial, permite una implementación computacionalmente eficiente y respeta explícitamente las restricciones no holonómicas del robot móvil diferencial. Estas características hacen del PVA una herramienta especialmente adecuada para su integración en esquemas de navegación, seguimiento de líder y control de formaciones en sistemas multiagente \cite{2001_PVA}.

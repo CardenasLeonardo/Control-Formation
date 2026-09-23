@@ -1,0 +1,71 @@
+\newpage
+\section{Detección de obstáculos}
+
+Cada lectura del LiDAR se mapea a una restricción lineal sobre el espacio de velocidades $[v,\omega]$, bloqueando las que acercarían al robot a algún obstáculo.
+
+\vspace{-0.2cm}
+\noindent
+\begin{minipage}[c]{0.48\textwidth}
+\centering
+\includegraphics[width=0.95\linewidth]{Pics/pva_2.pdf}
+\captionof{figure}{Detección de un obstáculo.}
+\label{fig:pva_radios}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.48\textwidth}
+\centering
+
+\vspace{-0.05cm}
+\begin{tikzpicture}[
+  scale=0.8, every node/.style={scale=0.8},
+  font=\fontfamily{ptm}\selectfont\small,
+  >={Stealth[length=2mm]},
+]
+  % --- Caja de límites de velocidad [-v_max,v_max] x [-w_max,w_max]
+  % (más pequeña que el primer intento, para que la figura no desborde
+  % de la diapositiva — mismo scale/tamaño de letra, solo geometría
+  % más chica) ---
+  \coordinate (BL) at (-1.5,-1.5);
+  \coordinate (BR) at ( 1.5,-1.5);
+  \coordinate (TR) at ( 1.5, 1.5);
+  \coordinate (TL) at (-1.5, 1.5);
+
+  % --- Restricción diagonal en el cuadrante SUPERIOR-DERECHO, con
+  % pendiente NEGATIVA (de arriba hacia abajo) — a diferencia del paper
+  % original (misma esquina bloqueada, pero con pendiente positiva). La
+  % recta v+\omega=2.1 cruza el borde derecho en E1 y el borde superior
+  % en E2, aislando esa esquina como región bloqueada. ---
+  \coordinate (E1) at ( 1.5, 0.4);
+  \coordinate (E2) at ( 0.4, 1.5);
+  \coordinate (D1) at ( 1.8, 0.1);
+  \coordinate (D2) at ( 0.1, 1.8);
+
+  % --- Región admisible (achurada): la caja completa MENOS la esquina
+  % bloqueada (TR, E1, E2) ---
+  \begin{scope}
+    \clip (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+    \fill[pattern=north east lines, pattern color=colorH!55] (BL) rectangle (TR);
+  \end{scope}
+  \draw[colorH] (BL) -- (BR) -- (E1) -- (E2) -- (TL) -- cycle;
+
+  % --- Ejes ---
+  \draw[->] (-1.9,0) -- (2.0,0) node[right]{$v$};
+  \draw[->] (0,-1.9) -- (0,2.0) node[above]{$\omega$};
+
+  % --- Límites ---
+  \draw[dashed] (BL) -- (TL);
+  \draw[dashed] (TL) -- (TR);
+  \draw[dashed] (BL) -- (BR);
+  \draw[dashed] (BR) -- (TR);
+  \node[left]  at (-1.5,1.5)  {$\omega_{max}$};
+  \node[left]  at (-1.5,-1.5) {$-\omega_{max}$};
+  \node[below] at (-1.5,-1.65) {$-v_{max}$};
+  \node[below] at (1.5,-1.65)  {$v_{max}$};
+
+  % --- Restricción del obstáculo (segmento extendido un poco más allá
+  % de la caja, mismo estilo que el paper original) ---
+  \draw[thick] (D1) -- (D2);
+\end{tikzpicture}
+\captionof{figure}{Restricción sobre $[v,\omega]$.}
+\label{fig:pva_velocity_space}
+\end{minipage}

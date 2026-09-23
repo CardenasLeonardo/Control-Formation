@@ -1,0 +1,236 @@
+
+%% LyX 1.6.7 created this file.  For more info, see http://www.lyx.org/.
+%% Do not edit unless you really know what you are doing.
+\documentclass[spanish,ESP,MSc]{cinvestav} %si quieren en inglés, usen english, ENG
+\usepackage{cite}
+%\usepackage{slashbox}
+\usepackage{diagbox}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+\usepackage{graphics,epsfig,latexsym,amssymb}
+%\usepackage{graphics,epsfig,latexsym,amssymb}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{titlesec}
+\usepackage{amsmath}
+%\usepackage[hypertex]{hyperref}
+\usepackage{array}
+\usepackage{float}
+\usepackage{rotfloat}
+\usepackage{textcomp}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns}
+
+% Azul de acento usado en los diagramas de la Metodología (mismo tono
+% que el resto del material gráfico del proyecto, para mantener
+% consistencia visual entre la tesis y la presentación).
+\definecolor{colorH}{RGB}{58,112,166}
+
+% ------------------------------------------------------------------
+% \PipelineDiagrama{caso}{caption}{label}: mismo diagrama de pipeline
+% de la arquitectura (Estructura Virtual, Aire, LiDAR, Consenso, Ley de
+% Control, PVA, Robot) que en Figura~\ref{fig:pipeline_metodologia},
+% pero resaltando el bloque correspondiente a la subsección donde se
+% inserta — igual que las láminas de capítulo de la presentación.
+%   caso 1: Estructura Virtual   caso 2: Consenso (+ Aire)
+%   caso 3: Ley de Control       caso 4: PVA (+ LiDAR)
+% ------------------------------------------------------------------
+\makeatletter
+\newcommand{\PipelineDiagrama}[3]{%
+  \ifnum#1=1 \def\styleVS{hl}\else\def\styleVS{block}\fi
+  \ifnum#1=1 \def\styleEV{hl}\else\def\styleEV{block}\fi
+  \ifnum#1=2 \def\styleC{hl}\else\def\styleC{block}\fi
+  \ifnum#1=2 \def\styleAire{hl}\else\def\styleAire{block}\fi
+  \ifnum#1=3 \def\styleLC{hl}\else\def\styleLC{block}\fi
+  \ifnum#1=4 \def\stylePVA{hl}\else\def\stylePVA{block}\fi
+  \ifnum#1=4 \def\styleLiDAR{hl}\else\def\styleLiDAR{block}\fi
+  \begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+      scale=0.9, every node/.style={scale=0.9},
+      font=\fontfamily{ptm}\selectfont\scriptsize,
+      >={Stealth[length=2mm]},
+      block/.style={draw, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+      hl/.style={draw=colorH, line width=1.3pt, fill=colorH!12, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+    ]
+      \node[\styleVS] (VS) {Estructura\\Virtual};
+
+      \node[coordinate, left=1.1cm of VS] (MetasIn) {};
+      \draw[->] (MetasIn) -- node[above]{$\{\mathbf{x}_{goal}^k\}$} node[below]{$[x,y]$} (VS);
+
+      \node[\styleEV, above=1.1cm of VS] (EV) {Formación\\Ideal};
+      \draw[->] (VS) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVS2EV) {\itshape virtual\_structure} (EV);
+      \node[below=0pt of labVS2EV, inner sep=1pt] {$[x_v,y_v,\theta_v]$};
+
+      \node[\styleC,   right=1.1cm of VS] (C)   {Consenso};
+      \node[\styleLC,  right=1.1cm of C]  (LC)  {Ley de\\Control};
+      \node[\stylePVA, right=1.1cm of LC] (PVA) {PVA};
+      \node[block,     right=1.1cm of PVA] (Bot) {Robot};
+
+      \node[\styleAire,   above=1.1cm of C]   (Aire)  {Aire};
+      \node[\styleLiDAR,  above=1.1cm of PVA] (LiDAR) {LiDAR};
+      \draw[->] (LiDAR) -- node[right]{rangos} (PVA);
+
+      \draw[->] (VS)  -- node[above]{$x_v$} node[below]{$[o_{i_x},o_{i_y}]$} (C);
+      \draw[->] (C)   -- node[above]{$\mathbf{e}_i$} node[below]{$[e_x,e_y]$} (LC);
+      \draw[->] (LC)  -- node[above]{$u_{ref_i}$} node[below]{$[v_i,\omega_i]$} (PVA);
+      \draw[->] (PVA) -- node[above]{$u_i^*$} node[below]{$[v_i^*,\omega_i^*]$} (Bot);
+
+      \draw[->] (Aire) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVecindad) {\itshape vecindad} (C);
+      \node[below=0pt of labVecindad, inner sep=1pt] {$\mathcal{N}_i$};
+
+      \node[below=0.08cm of LC] (dots) {\normalsize $\boldsymbol{\vdots}$};
+      \node[below=0.03cm of dots] {\itshape $i$-ésimo agente};
+    \end{tikzpicture}
+    \caption{#2}
+    \label{#3}
+  \end{figure}%
+}
+\makeatother
+\usepackage{setspace}
+\usepackage[TABBOTCAP]{subfigure}
+\usepackage{algorithm}
+
+\usepackage{afterpage}
+\usepackage{lscape}
+\usepackage{algorithmic}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage[authoryear,square]{natbib}
+%\usepackage{captcont}
+%\renewcommand{\thesubfigure}{\thefigure.\arabic{subfigure}} 
+%\makeatletter 
+%\renewcommand{\p@subfigure}{} 
+%\renewcommand{\@thesubfigure}{\thesubfigure:\hskip\subfiglabelskip} 
+%\makeatother 
+
+%\usepackage[nonamebreak]{natbib}
+
+
+\makeatletter
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LyX specific LaTeX commands.
+%% Because html converters don't know tabularnewline
+\providecommand{\tabularnewline}{\\}
+%% A simple dot to overcome graphicx limitations
+\newcommand{\lyxdot}{.}
+
+\floatstyle{ruled}
+\newfloat{algorithm}{tbp}{loa}
+\floatname{algorithm}{Algorithm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% User specified LaTeX commands.
+
+%\usepackage{apacite}
+%\usepackage{natbib}
+%\let\citep=\citeA
+%\let\cite=\citeA
+\bibpunct{[}{]}{,}{n}{,}{,} 
+
+%\usepackage[lined,boxed]{algorithm2e}
+%\decimalpoint 
+
+\title{Movimientos en formación para vehículos terrestres autónomos utilizando algoritmos de consenso}
+
+\titleen        {A Study on the Mechanisms of two Multi-objective Evolutionary Algorithms}
+\author         {Jesús Leonardo Cárdenas Martínez}
+\department     {Cinvestav Unidad Tamaulipas}
+\departmenten   {Cinvestav Unidad Tamaulipas}
+\degreein       {Ciencias en Ingeniería y Tecnologías Computacionales}
+\degreeinen     {Computer engineering and technology}
+\city           {Cd. Victoria, Tamaulipas, M\'{e}xico.}
+\date           {8 de agosto de 2026}
+\degreeday      {8}
+\degreeyear     {2026}
+\degreemonth  {Agosto}
+\degreemonthen  {August}
+
+\chair          {Dr. José Gabriel Ramírez Torres}
+\member         {}
+\member         {}
+
+
+\dedication{\input{Chapters/dedication}}
+\abstract{\input{Chapters/resumen}}
+\abstracten{\input{Chapters/abstract}}
+\input{Chapters/nomenclatura}
+
+\floatname{algorithm}{Algorithm}
+%\renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
+%\renewcommand{\algorithmicensure}{\textbf{Salida:}}
+
+%\@ifundefined{showcaptionsetup}{}{%
+ %\PassOptionsToPackage{caption=false}{subfig}}
+%\usepackage{subfig}
+\makeatother
+
+%\usepackage{babel}
+%\addto\shorthandsspanish{\spanishdeactivate{~<>}}
+
+\setcounter{lofdepth}{1} 
+\setcounter{lotdepth}{1} 
+
+\begin{document}
+%\maketitle
+\makeintropages
+
+%\renewcommand{\tablename}{Tabla}
+%\abstract{\input{Chapters/resumen}}
+%\abstracten{\input{Chapters/abstract}}
+
+\begin{doublespace}
+\input{Chapters/abstract}
+\chapter{Introducción}
+\input{Chapters/introduction}
+
+\input{Chapters/chapter1/1}
+\input{Chapters/chapter1/2}
+\input{Chapters/chapter1/3}
+\input{Chapters/chapter1/4}
+\input{Chapters/chapter1/5}
+
+\chapter{Marco teórico y estado del arte}
+
+\input{Chapters/chapter2/1}
+\input{Chapters/chapter2/2}
+\input{Chapters/chapter2/3}
+\input{Chapters/chapter2/4}
+\input{Chapters/chapter2/5}
+\input{Chapters/chapter2/6}
+\input{Chapters/chapter2/7}
+\input{Chapters/chapter2/8}
+\input{Chapters/chapter2/9}
+\input{Chapters/chapter2/10}
+
+\chapter{Metodología}
+
+\input{Chapters/chapter3/1}
+\input{Chapters/chapter3/2}
+\input{Chapters/chapter3/3}
+\input{Chapters/chapter3/4}
+\input{Chapters/chapter3/5}
+
+\chapter{Resultados experimentales}
+
+\input{Chapters/chapter4/1}
+\input{Chapters/chapter4/2}
+\input{Chapters/chapter4/3}
+\input{Chapters/chapter4/4}
+\input{Chapters/chapter4/5}
+\input{Chapters/chapter4/6}
+\input{Chapters/chapter4/7}
+\input{Chapters/chapter4/8}
+\end{doublespace}
+
+\appendix
+
+\begin{doublespace}
+\bibliography{protocolo}
+\end{doublespace}
+
+\end{document}

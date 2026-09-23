@@ -1,0 +1,89 @@
+\section{Resultados de Simulación}
+
+La estrategia propuesta fue validada en Gazebo bajo un marco de trabajo ROS2, con robots de tracción diferencial desplegados en un espacio de trabajo plano. Se evalúan cuatro escenarios de complejidad creciente, cada uno incorporando un componente adicional de la estrategia completa.
+
+Cada escenario se presenta con dos gráficas: las trayectorias de los robots en el plano $x$--$y$ (izquierda) y el error promedio de formación del grupo en función del tiempo (derecha). La banda sombreada representa $\pm 1$ desviación estándar del error entre los seguidores en cada instante: una banda angosta indica que los agentes convergen de forma cohesionada con errores similares, mientras que una banda ancha revela que algunos se rezagan más que otros.
+
+\subsection{Seguimiento de Líder}
+
+Caso base del protocolo de consenso: un robot líder recorre una secuencia de metas mientras los seguidores convergen hacia él con offsets nulos ($\mathbf{o}_i = \mathbf{0}$), es decir, sin mantener una geometría definida. No hay Estructura Virtual ni generación de trayectoria; la referencia es directamente la posición física del líder.
+
+Los seguidores alcanzan al líder y lo acompañan durante todo el recorrido (Figura~\ref{fig:consenso_lider}), pero al no existir offsets individuales convergen todos hacia el mismo punto, sin conservar una configuración espacial entre ellos.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/consenso_lider_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/consenso_lider_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Seguimiento de líder. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a la posición del líder (derecha). La banda sombreada es $\pm 1$ desviación estándar.}
+    \label{fig:consenso_lider}
+\end{figure}
+
+\subsection{Formación en V con Líder Físico}
+
+Derivado del caso anterior, se introducen offsets $\mathbf{o}_i$ para que cada seguidor ocupe una posición fija dentro de una formación en V. La referencia sigue siendo el líder físico, pero ahora cada robot persigue su ancla ideal dentro de la geometría en lugar del punto común.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/formacion_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/formacion_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Formación en V con líder físico. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a su ancla ideal (derecha). La banda sombreada es $\pm 1$ desviación estándar.}
+    \label{fig:formacion}
+\end{figure}
+
+Como muestra la Figura~\ref{fig:formacion}, la formación se mantiene con un error medio de $0.24$ m, y la banda de dispersión permanece estrecha: los cuatro seguidores conservan su posición relativa de forma homogénea. Sin embargo, la dependencia del líder físico limita la trayectoria a la que el grupo puede responder.
+
+\subsection{Estructura Virtual}
+
+Se sustituye el líder físico por una Estructura Virtual que genera la trayectoria del grupo como cuerpo rígido, eliminando la dependencia de un robot líder. En este caso, la trayectoria de referencia es un cuadrado, cuyos giros bruscos no respetan las capacidades cinemáticas de los robots y propagan un efecto de látigo hacia los seguidores.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Estructura Virtual. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar (derecha). El error promedio presenta picos pronunciados en los giros, y la banda de dispersión se ensancha, evidenciando el efecto de látigo sobre los seguidores.}
+    \label{fig:vs_cuadrada}
+\end{figure}
+
+En la Figura~\ref{fig:vs_cuadrada} el error medio asciende a $0.52$ m, y la banda de dispersión se ensancha en cada esquina: los robots de los extremos de la V se rezagan mientras los cercanos al vértice mantienen su posición.
+
+\subsection{Estructura Virtual con Spline}
+
+Se incorpora la spline de Catmull-Rom~\eqref{eq:catmull_rom} como generador de trayectoria, que produce referencias suaves que respetan las capacidades cinemáticas del grupo. La Estructura Virtual permanece, pero su referencia ahora es continua y diferenciable, eliminando el efecto de látigo sin modificar el consenso ni la ley de control.
+
+\begin{figure}[!t]
+    \centering
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_noble_trayectoria.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\columnwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pics/vs_formacion_noble_error_promedio.pdf}
+    \end{subfigure}
+    \caption{Estructura Virtual con spline. Trayectorias de los robots (izquierda) y error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar (derecha). El error promedio se reduce y la banda de dispersión permanece estrecha durante todo el recorrido.}
+    \label{fig:vs_spline}
+\end{figure}
+
+Como se aprecia en la Figura~\ref{fig:vs_spline}, el error medio desciende de $0.52$ m a $0.37$ m, y la banda de dispersión se mantiene estrecha: los cinco agentes conservan su posición relativa sin los rezagos del escenario anterior.

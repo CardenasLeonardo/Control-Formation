@@ -1,0 +1,112 @@
+
+%% AVISO IMPORTANTE:
+%%
+%% Este documento usa el template TopTamaulipas (basado en acmart sigconf).
+%% Migrado desde el artículo IEEE "Consensus-Based Formation Control with
+%% Collision Avoidance for Non-Holonomic Multi-Agent Systems", traducido al
+%% español y actualizado con los avances del Seminario IV (Estructura
+%% Virtual + Consenso + Ley de Control + PVA).
+%%
+%% Organización del proyecto (igual que el proyecto IEEE de origen):
+%%   Sections/   contenido del cuerpo del artículo, un archivo por sección
+%%   Pics/       figuras (.pdf/.png) referenciadas desde Sections/
+%%   TopTam.tex  documento maestro: solo \input, sin contenido propio
+
+\documentclass[sigconf]{acmart}
+
+%% Datos del libro electrónico, a ser incluidos más adelante por los organizadores.
+\setcopyright{rightsretained} %Uncomment this to keep your rights!
+\setcopyright{CCBY} %Uncomment this to publish your work under Creative Commons!
+\copyrightyear{2026}
+\acmYear{2026}
+\acmDOI{}
+
+%% These commands are for a PROCEEDINGS abstract or paper.
+\acmConference[]{TopTamaulipas 2026}{Noviembre, 2026}{Ciudad Victoria, TAMPS}
+\acmBooktitle{Título por definir}
+\acmPrice{}
+\acmISBN{XXXXXXXXXXXX}
+
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+%% acmart (vía newtxmath) ya define \Bbbk; se libera para que amssymb no
+%% aborte con "Command \Bbbk already defined" en algunas distros de TeX Live.
+\let\Bbbk\relax
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{subcaption}
+%% stfloats habilita colocar un figure* al fondo de página ([b]) en
+%% documentos a dos columnas, que LaTeX no soporta de forma nativa.
+\usepackage{stfloats}
+%% placeins permite fijar barreras (\FloatBarrier) que impiden a las
+%% figuras migrar a páginas anteriores, para agrupar los resultados.
+\usepackage{placeins}
+%% afterpage difiere el material al inicio de la página siguiente, lo
+%% que permite agrupar figuras de ancho completo (figure*), sobre las
+%% que \FloatBarrier no tiene efecto.
+\usepackage{afterpage}
+\usetikzlibrary{positioning, arrows.meta, calc}
+
+%% Se relajan los límites por defecto de LaTeX para flotantes, que de
+%% otro modo impiden que dos figuras de ancho completo (el pipeline y
+%% los tres pasos de la Estructura Virtual) compartan el tope de una
+%% misma página, empujando la segunda a la página siguiente.
+\setcounter{topnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.97}
+\renewcommand{\textfraction}{0.03}
+\renewcommand{\floatpagefraction}{0.60}
+%%
+
+%% Diagramas traídos del Seminario IV
+\input{Sections/DiagramaPipeline}
+\input{Sections/DiagramaEstructuraVirtual}
+
+%% Inicio del cuerpo del artículo.
+\begin{document}
+
+%% "title" tiene un parámetro opcional, que le permite a los autores definir un título corto que aparece en los encabezados.
+\title{Control de Formación Basado en Consenso y Estructura Virtual con Evasión de Colisiones para Sistemas Multi-Agente No Holonómicos}
+
+%% ------------------ A U T O R E S ------------------
+\input{Sections/Authors}
+
+%% Título y autores en encabezado (versiones cortas para que no choquen
+%% con "TopTamaulipas 2026, Noviembre, 2026, Ciudad Victoria, TAMPS" en
+%% la cabecera de página).
+\renewcommand{\shorttitle}{Control de Formación Basado en Consenso y Estructura Virtual}
+\renewcommand{\shortauthors}{Cárdenas Martínez y Ramírez Torres}
+\renewcommand{\tablename}{Tabla}
+
+%% ------------------ R E S U M E N ---------------------------
+\input{Sections/Abstract}
+
+%% ---------------- P A L A B R A S    C L A V E ---------------------------
+\input{Sections/Keywords}
+
+%% Creación de la primera parte del documento formateado, incluyendo título y autores.
+\maketitle
+
+%% -------------- I N T R O D U C C I Ó N -----------------------
+%% Incluye también el estado del arte (Antecedentes), como subsecciones.
+\input{Sections/Introduction}
+
+%% ----------------- S E C C I O N E S --------------
+\input{Sections/1}
+\input{Sections/2}
+\input{Sections/3}
+
+%% -------------- C O N C L U S I O N E S ------------------
+\input{Sections/Conclusion}
+
+%% -------------- B I B L I O G R A F Í A ------------------
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{References}
+
+\end{document}
+\endinput

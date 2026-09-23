@@ -1,0 +1,53 @@
+\section{Consenso con Mantenimiento de Formación}
+
+El líder recorre una serie de metas mientras los seguidores mantienen una formación en V mediante consenso con offsets individuales:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{Pics/formacion_finales.pdf}
+\caption{Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V}
+\label{fig:formacion_finales}
+\end{figure}
+
+\newpage
+\section{Consenso con Mantenimiento de Formación}
+
+\begin{figure}[H]
+\centering
+\ifshow
+    \animategraphics[autoplay,loop,width=0.42\linewidth]{10}{Pics/formacion_frames/frame-}{0}{632}
+\else
+    \includegraphics[width=0.42\linewidth]{Pics/formacion_frames/frame-80.png}
+\fi
+\caption{Simulación en Gazebo del consenso con mantenimiento de formación}
+\end{figure}
+
+\newpage
+\section{Consenso con Mantenimiento de Formación}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{Pics/formacion_error_promedio.pdf}
+    \caption{Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar}
+    \label{fig:formacion_error_promedio}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.42\textwidth}
+    \centering
+    \footnotesize
+    \begin{tabular}{lcc}
+    \toprule
+    \textbf{Robot} & \textbf{Medio (m)} & \textbf{Máx. (m)} \\
+    \midrule
+    robot1 & 0.19 & 0.52 \\
+    robot2 & 0.25 & 0.86 \\
+    robot3 & 0.21 & 0.53 \\
+    robot4 & 0.32 & 0.90 \\
+    \midrule
+    \textbf{Grupo} & \textbf{0.24} & \textbf{0.90} \\
+    \bottomrule
+    \end{tabular}
+\end{minipage}
+\end{figure}

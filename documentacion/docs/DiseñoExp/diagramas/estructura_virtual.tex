@@ -1,0 +1,105 @@
+% ------------------------------------------------------------------
+% \DiagramaEstructuraVirtual: diagrama PLANO de la arquitectura general
+% (mismos colores/estilo del contenido normal de la presentación).
+% Se usa en Sections/Introducción/1.tex.
+%
+% La versión estilizada para la lámina de capítulo (colores y
+% resaltados propios sobre fondo de color) vive aparte, en
+% chapters/estructura_virtual.tex — no aquí.
+% ------------------------------------------------------------------
+\newcommand{\DiagramaEstructuraVirtual}{%
+\begin{tikzpicture}[
+  scale=0.9, every node/.style={scale=0.9},
+  font=\fontfamily{ptm}\selectfont\scriptsize,
+  >={Stealth[length=2mm]},
+  block/.style={draw, minimum width=1.3cm, minimum height=1.3cm, align=center, inner sep=2pt},
+]
+  % --- VS ---
+  \node[block] (VS)   {Estructura\\Virtual};
+
+  % --- Metas a alcanzar (entrada externa, sin bloque de origen) ---
+  \node[coordinate, left=1.1cm of VS] (MetasIn) {};
+  \draw[->] (MetasIn) -- node[above]{$\{\mathbf{x}_{goal}^k\}$} node[below]{$[x,y]$} (VS);
+
+  % --- Bloque "Formación Ideal" saliendo de VS ---
+  \node[block, above=1.1cm of VS] (EV) {Formación\\Ideal};
+  \draw[->] (VS) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVS2EV) {\itshape virtual\_structure} (EV);
+  \node[below=0pt of labVS2EV, inner sep=1pt] {$[x_v,y_v,\theta_v]$};
+
+  % --- Pipeline principal ---
+  \node[block, right=1.1cm of VS] (C)   {Consenso};
+  \node[block, right=1.1cm of C]  (LC)  {Ley de\\Control};
+  \node[block, right=1.1cm of LC] (PVA) {PVA};
+  \node[block, right=1.1cm of PVA] (Bot) {Robot};
+
+  % --- Aire (arriba de C) ---
+  \node[block, above=1.1cm of C] (Aire) {Aire};
+
+  % --- Monitoreo (arriba de Bot) ---
+  \node[block, above=1.1cm of Bot] (PlotX)   {Monitoreo};
+
+  % --- LiDAR (arriba de PVA) ---
+  \node[block, above=1.1cm of PVA] (LiDAR) {LiDAR};
+  \draw[->] (LiDAR) -- node[right]{rangos} (PVA);
+
+  % --- Flechas principales del pipeline ---
+  \draw[->] (VS)  -- node[above]{$x_v$} node[below]{$[o_{i_x},o_{i_y}]$} (C);
+  \draw[->] (C)   -- node[above]{$\mathbf{e}_i$} node[below]{$[e_x,e_y]$} (LC);
+  \draw[->] (LC)  -- node[above]{$u_{ref_i}$} node[below]{$[v_i,\omega_i]$} (PVA);
+  \draw[->] (PVA) -- node[above]{$u_i^*$} node[below]{$[v_i^*,\omega_i^*]$} (Bot);
+  \draw[->] (Bot) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labRobotState) {\itshape RobotState} (PlotX);
+  \node[below=0pt of labRobotState, inner sep=1pt] {$[x_i,y_i,\theta_i]$};
+
+  % --- Aire alimenta al consenso (vecindad) ---
+  \draw[->] (Aire) -- node[right, xshift=0.05cm, yshift=0.13cm, inner sep=1pt] (labVecindad) {\itshape vecindad} (C);
+  \node[below=0pt of labVecindad, inner sep=1pt] {$\mathcal{N}_i$};
+
+  % --- Repetición por agente ---
+  \node[below=0.08cm of LC] (dots) {\normalsize $\boldsymbol{\vdots}$};
+  \node[below=0.03cm of dots] {\itshape $i$-ésimo agente};
+
+  % --- Agrupación: VS (solo) ---
+  \draw[dashed, blue] ($(VS.north west)+(-0.2,0.2)$) rectangle ($(VS.south east)+(0.2,-0.2)$);
+
+  % --- Agrupación: Estructura Virtual (solo) ---
+  \draw[dashed, orange!90!black] ($(EV.north west)+(-0.2,0.2)$) rectangle ($(EV.south east)+(0.2,-0.2)$);
+
+  % --- Agrupación: pipeline de control por agente (C, LC, PVA) ---
+  \draw[dashed, green!60!black] ($(C.north west)+(-0.2,0.2)$) rectangle ($(PVA.south east)+(0.2,-0.2)$);
+
+  % --- Agrupación: Bot ---
+  \draw[dashed, orange!90!black] ($(Bot.north west)+(-0.2,0.2)$) rectangle ($(Bot.south east)+(0.2,-0.2)$);
+
+  % --- Agrupación: Monitoreo ---
+  \draw[dashed, gray] ($(PlotX.north west)+(-0.2,0.2)$) rectangle ($(PlotX.south east)+(0.2,-0.2)$);
+
+  % --- Agrupación: LiDAR (Gazebo) ---
+  \draw[dashed, orange!90!black] ($(LiDAR.north west)+(-0.2,0.2)$) rectangle ($(LiDAR.south east)+(0.2,-0.2)$);
+
+  % --- Agrupación: Aire ---
+  \draw[dashed, blue] ($(Aire.north west)+(-0.2,0.2)$) rectangle ($(Aire.south east)+(0.2,-0.2)$);
+
+  % --- Leyenda (abajo, una sola línea, bien separada del diagrama) ---
+  \coordinate (legRow) at ($(VS.south west) + (0,-2.1)$);
+
+  \coordinate (leg1) at ($(legRow) - (0.5,0)$);
+  \draw[dashed, blue] (leg1) rectangle ++(0.4,0.3);
+  \node[anchor=west] at ($(leg1) + (0.45,0.15)$) {\footnotesize nodo ROS};
+
+  \coordinate (leg2) at ($(legRow) + (1.95,0)$);
+  \draw[dashed, orange!90!black] (leg2) rectangle ++(0.4,0.3);
+  \node[anchor=west] at ($(leg2) + (0.45,0.15)$) {\footnotesize Gazebo};
+
+  \coordinate (leg3) at ($(legRow) + (3.95,0)$);
+  \draw[dashed, green!60!black] (leg3) rectangle ++(0.4,0.3);
+  \node[anchor=west] at ($(leg3) + (0.45,0.15)$) {\footnotesize Pipeline por robot};
+
+  \coordinate (leg4) at ($(legRow) + (7.4,0)$);
+  \draw[dashed, gray] (leg4) rectangle ++(0.4,0.3);
+  \node[anchor=west] at ($(leg4) + (0.45,0.15)$) {\footnotesize Monitoreo};
+
+  \coordinate (leg5) at ($(legRow) + (9.7,0)$);
+  \draw[->] ($(leg5)+(0,0.15)$) -- ++(0.4,0);
+  \node[anchor=west] at ($(leg5) + (0.45,0.15)$) {\footnotesize mensaje ROS};
+\end{tikzpicture}%
+}

@@ -1,0 +1,54 @@
+\section{Estructura Virtual con Generador de Trayectoria}
+
+Con una trayectoria que respeta las capacidades cinemáticas individuales, los seguidores mantienen su ancla dentro de la V sin el efecto látigo de la ruta anterior:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{Pics/vs_formacion_noble_finales.pdf}
+\caption{Trayectorias y evolución del error de cada seguidor respecto a su ancla ideal dentro de la V}
+\label{fig:vs_formacion_noble_finales}
+\end{figure}
+
+\newpage
+\section{Estructura Virtual con Generador de Trayectoria}
+
+\begin{figure}[H]
+\centering
+\ifshow
+    \animategraphics[autoplay,loop,width=0.42\linewidth]{10}{Pics/vs_formacion_noble_frames/frame-}{0}{827}
+\else
+    \includegraphics[width=0.42\linewidth]{Pics/vs_formacion_noble_frames/frame-300.png}
+\fi
+\caption{Simulación en Gazebo de la estructura virtual con trayectoria noble}
+\end{figure}
+
+\newpage
+\section{Estructura Virtual con Generador de Trayectoria}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{Pics/vs_formacion_noble_error_promedio.pdf}
+    \caption{Error promedio del grupo respecto a su ancla ideal, con banda de $\pm 1$ desviación estándar}
+    \label{fig:vs_formacion_noble_error_promedio}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.42\textwidth}
+    \centering
+    \footnotesize
+    \begin{tabular}{lcc}
+    \toprule
+    \textbf{Robot} & \textbf{Medio (m)} & \textbf{Máx. (m)} \\
+    \midrule
+    robot0 & 0.36 & 2.62 \\
+    robot1 & 0.37 & 2.61 \\
+    robot2 & 0.38 & 2.59 \\
+    robot3 & 0.36 & 2.64 \\
+    robot4 & 0.37 & 2.67 \\
+    \midrule
+    \textbf{Grupo} & \textbf{0.37} & \textbf{2.67} \\
+    \bottomrule
+    \end{tabular}
+\end{minipage}
+\end{figure}

@@ -1,0 +1,95 @@
+\documentclass{antclass}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{pgfgantt}
+\usepackage{multicol}
+\usepackage{caption}
+\captionsetup{labelfont=bf, justification=centering, font=footnotesize}
+\usetikzlibrary{positioning, arrows.meta, calc, babel, decorations.pathreplacing}
+\newif\ifshow\showfalse
+
+% Lila: usado para el grupo "Monitoreo" en los diagramas de pipeline
+% (fondo blanco y fondo azul de los chapters) — más claro que violet
+% para que contraste bien en ambos fondos.
+\definecolor{lila}{RGB}{200,150,220}
+
+% Celeste: usado para encerrar Estructura Virtual + Aire (nodo ROS) en
+% las láminas de capítulo — contrasta bien contra el fondo azul oscuro.
+\definecolor{celeste}{RGB}{100,181,246}
+
+% Sin esto, LaTeX dibuja una barra negra vertical en el margen cada vez
+% que algo (p. ej. un tikzpicture ancho, como el diagrama de Diseño de
+% Experimentación) se pasa unos puntos del ancho del texto ("Overfull
+% \hbox"). Es solo un aviso visual de compilación, no un elemento de
+% diseño — se desactiva la marca, no el diagrama.
+\overfullrule=0pt
+
+% ------------------------------------------------------------------
+% diagramas/: diagramas PLANOS reutilizables (mismos colores del
+% contenido normal de la presentación), como macros \DiagramaX. Se usan
+% dentro de las Sections correspondientes.
+%
+% chapters/: configuración de cada capítulo — su encabezado
+% (\chapter{...} o una lámina propia con colores/resaltados distintos,
+% p. ej. \ChapterEstructuraVirtual). Se \input directamente en el
+% cuerpo del documento, antes de las Sections de ese capítulo.
+% ------------------------------------------------------------------
+\input{diagramas/estructura_virtual}
+
+\makeatletter
+\renewenvironment{thebibliography}[1]
+  {
+    \chapter{Referencias}
+    \justifying\normalsize
+    \list{\@biblabel{\@arabic\c@enumiv}}%
+         {\settowidth\labelwidth{\@biblabel{#1}}%
+          \leftmargin\labelwidth
+          \advance\leftmargin\labelsep
+          \usecounter{enumiv}}
+    \sloppy\clubpenalty4000\widowpenalty4000
+    \sfcode`\.=\@m
+  }
+  {\endlist}
+\makeatother
+\begin{document}
+\input{Sections/0_Titulo}
+
+\input{chapters/propuesta}
+\input{Sections/Introducción/1}
+
+
+\input{chapters/interaccion_gazebo_ros2}
+\input{Sections/Interacción entre Gazebo y ROS2/1}
+\input{Sections/Interacción entre Gazebo y ROS2/2}
+%\input{Sections/Interacción entre Gazebo y ROS2/3}
+
+
+\input{chapters/estructura_virtual}
+\input{Sections/Despliegue de estructura virtual/1}
+\input{Sections/Despliegue de estructura virtual/2}
+\input{Sections/Despliegue de estructura virtual/3}
+\input{Sections/Despliegue de estructura virtual/4}
+
+
+\input{chapters/consenso}
+\input{Sections/Despliegue de Estrategias basadas en Consenso/1}
+\input{Sections/Despliegue de Estrategias basadas en Consenso/2}
+\input{Sections/Despliegue de Estrategias basadas en Consenso/3}
+\input{Sections/Despliegue de Estrategias basadas en Consenso/4}
+
+
+\input{chapters/ley_de_control}
+\input{Sections/Ley de Control/1}
+\input{Sections/Ley de Control/2}
+\input{Sections/Ley de Control/3}
+%\input{Sections/Ley de Control/4}
+
+
+\input{chapters/pva}
+\input{Sections/PVA/1}
+\input{Sections/PVA/2}
+\input{Sections/PVA/3}
+
+\section{Referencias}
+\bibliographystyle{ieeetr}
+\bibliography{referencias}
+\end{document}

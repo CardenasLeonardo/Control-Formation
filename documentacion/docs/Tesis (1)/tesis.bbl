@@ -1,0 +1,209 @@
+\begin{thebibliography}{}
+
+\bibitem[ISO, 2012]{ISO8373}
+ (2012).
+\newblock Robots and robotic devices -- vocabulary.
+
+\bibitem[Bloch, 2015]{bloch2015nonholonomic}
+Bloch, A.~M. (2015).
+\newblock {\em Nonholonomic Mechanics and Control}.
+\newblock Springer, 2nd edition.
+
+\bibitem[Bullo et~al., 2009]{bullo2009distributed}
+Bullo, F., Cort{\'e}s, J., and Mart{\'i}nez, S. (2009).
+\newblock {\em Distributed Control of Robotic Networks}.
+\newblock Princeton University Press.
+
+\bibitem[Cort{\'e}s et~al., 2009]{cortes2009distributed}
+Cort{\'e}s, J., Mart{\'\i}nez, S., and Bullo, F. (2009).
+\newblock Distributed coordination of multi-agent systems.
+\newblock {\em IEEE Control Systems Magazine}, 29(4):66--82.
+
+\bibitem[Desai et~al., 2001]{desai2001modeling}
+Desai, J.~P., Ostrowski, J.~P., and Kumar, V. (2001).
+\newblock Modeling and control of formations of nonholonomic mobile robots.
+\newblock {\em IEEE Transactions on Robotics and Automation}, 17(6):905--908.
+
+\bibitem[Fax and Murray, 2004]{fax2004information}
+Fax, J.~A. and Murray, R.~M. (2004).
+\newblock Information flow and cooperative control of vehicle formations.
+\newblock {\em IEEE Transactions on Automatic Control}, 49(9):1465--1476.
+
+\bibitem[Gao et~al., 2022]{2022_Huanli_Vi}
+Gao, H., Li, W., and Cai, H. (2022).
+\newblock Fully distributed robust formation flying control of drones swarm
+  based on minimal virtual leader information.
+\newblock {\em Drones}, 6(10):1--16.
+
+\bibitem[{International Federation of Robotics}, 2023]{IFR2023}
+{International Federation of Robotics} (2023).
+\newblock World robotics 2023 -- service robots.
+
+\bibitem[Jadbabaie et~al., 2003]{jadbabaie2003coordination}
+Jadbabaie, A., Lin, J., and Morse, A.~S. (2003).
+\newblock Coordination of groups of mobile autonomous agents using nearest
+  neighbor rules.
+\newblock {\em IEEE Transactions on Automatic Control}, 48(6):988--1001.
+
+\bibitem[Khalil, 2002]{khalil2002nonlinear}
+Khalil, H.~K. (2002).
+\newblock {\em Nonlinear Systems}.
+\newblock Prentice Hall, 3rd edition.
+
+\bibitem[Khatib, 1986]{khatib1986real}
+Khatib, O. (1986).
+\newblock Real-time obstacle avoidance for manipulators and mobile robots.
+\newblock {\em The International Journal of Robotics Research}, 5(1):90--98.
+
+\bibitem[Koulong and Pakniyat, 2024]{koulong2024distributed}
+Koulong, A. and Pakniyat, A. (2024).
+\newblock Distributed adaptive consensus with obstacle and collision avoidance
+  for networks of heterogeneous multi-agent systems.
+\newblock {\em arXiv preprint arXiv:2410.08440}.
+
+\bibitem[LaValle, 2006]{lavalle2006planning}
+LaValle, S.~M. (2006).
+\newblock {\em Planning Algorithms}.
+\newblock Cambridge University Press.
+
+\bibitem[Li et~al., 2022]{2022_Shiji_Beh}
+Li, S., Wang, X., Wang, Z., Zhao, J., Chen, Y., Cao, X., and Zhang, X. (2022).
+\newblock Experimental research on formation control of uuvs based on behavior
+  rules.
+\newblock In {\em Proceedings of the 41st Chinese Control Conference}, pages
+  1234--1239, Hefei, China.
+
+\bibitem[Murray et~al., 1994]{murray1994mathematical}
+Murray, R.~M., Li, Z., and Sastry, S.~S. (1994).
+\newblock A mathematical introduction to robotic manipulation.
+\newblock {\em CRC Press}.
+
+\bibitem[Oh et~al., 2015]{oh2015survey}
+Oh, K.-K., Park, M., and Ahn, H.-S. (2015).
+\newblock A survey of multi-agent formation control.
+\newblock {\em Automatica}, 53:424--440.
+
+\bibitem[Olfati-Saber et~al., 2007]{olfati2007consensus}
+Olfati-Saber, R., Fax, J.~A., and Murray, R.~M. (2007).
+\newblock Consensus and cooperation in networked multi-agent systems.
+\newblock {\em Proceedings of the IEEE}, 95(1):215--233.
+
+\bibitem[Olfati-Saber and Murray, 2004]{olfati2004consensus}
+Olfati-Saber, R. and Murray, R.~M. (2004).
+\newblock Consensus problems in networks of agents with switching topology and
+  time-delays.
+\newblock {\em IEEE Transactions on Automatic Control}, 49(9):1520--1533.
+
+\bibitem[Quintero et~al., 2005]{JGRT_Quintero_2005}
+Quintero, P., Ramírez-Torres, J., and Zeghloul, S. (2005).
+\newblock A collision-free path planning method for an articulated mobile robot
+  in a free environment.
+\newblock volume~7.
+
+\bibitem[Ram{\'i}rez and Zeghloul, 2001]{ramirez2001control}
+Ram{\'i}rez, G. and Zeghloul, S. (2001).
+\newblock Collision-free path planning for nonholonomic mobile robots using a
+  new obstacle representation in the velocity space.
+\newblock {\em Robotica}, 19(5):543--555.
+
+\bibitem[Ramirez and Zeghloul, 2001]{2001_PVA}
+Ramirez, G. and Zeghloul, S. (2001).
+\newblock Collision-free path planning for nonholonomic mobile robots using a
+  new obstacle representation in the velocity space.
+\newblock {\em Robotica}, 19(5):543--555.
+
+\bibitem[Ramírez-Torres and Zeghloul, 2003]{JGRT_2003}
+Ramírez-Torres, J. and Zeghloul, S. (2003).
+\newblock Local path planning in the velocity space of nonholonomic mobile
+  robots.
+\newblock {\em Journal Europeen des Systemes Automatises}, 37:451--476.
+
+\bibitem[Ren and Beard, 2004]{ren2005survey}
+Ren, W. and Beard, R.~W. (2004).
+\newblock Survey on consensus problems in cooperative control of multi-agent
+  systems.
+\newblock {\em IEEE Transactions on Automatic Control}, 49(9):1520--1533.
+
+\bibitem[Ren and Beard, 2007]{ren2007information}
+Ren, W. and Beard, R.~W. (2007).
+\newblock Information consensus in multivehicle cooperative control.
+\newblock {\em IEEE Control Systems Magazine}, 27(2):71--82.
+
+\bibitem[Romero et~al., 2024]{romero2024global}
+Romero, J.~G., Nu{\~n}o, E., Restrepo, E., and Sarras, I. (2024).
+\newblock Global consensus-based formation control of nonholonomic mobile
+  robots with time-varying delays and without velocity measurements.
+\newblock {\em IEEE Transactions on Automatic Control}, 69(1):355--362.
+
+\bibitem[Ruiz‑Fernandez et~al., 2024]{RuizFernandez2024}
+Ruiz‑Fernandez, L.~E., Ruiz‑León, J., Gómez‑Gutiérrez, D., and
+  Murrieta‑Cid, R. (2024).
+\newblock Decentralized multi-robot formation control in environments with
+  non-convex and dynamic obstacles based on path planning algorithms.
+\newblock {\em Intelligent Service Robotics}.
+
+\bibitem[Russell and Norvig, 2010]{russell2010artificial}
+Russell, S.~J. and Norvig, P. (2010).
+\newblock {\em Artificial Intelligence: A Modern Approach}.
+\newblock Prentice Hall, Upper Saddle River, NJ, 3rd edition.
+
+\bibitem[Shoham and Leyton-Brown, 2009]{shoham2009multiagent}
+Shoham, Y. and Leyton-Brown, K. (2009).
+\newblock {\em Multiagent Systems: Algorithmic, Game-Theoretic, and Logical
+  Foundations}.
+\newblock Cambridge University Press.
+
+\bibitem[Siciliano et~al., 2016]{siciliano2016robotics}
+Siciliano, B., Sciavicco, L., Villani, L., and Oriolo, G. (2016).
+\newblock {\em Robotics: Modelling, Planning and Control}.
+\newblock Springer, 2nd edition.
+
+\bibitem[Siegwart et~al., 2011]{siegwart2011introduction}
+Siegwart, R., Nourbakhsh, I.~R., and Scaramuzza, D. (2011).
+\newblock {\em Introduction to Autonomous Mobile Robots}.
+\newblock MIT Press, 2nd edition.
+
+\bibitem[Siwek, 2024]{siwek2024consensus}
+Siwek, M. (2024).
+\newblock Consensus-based formation control with time synchronization for a
+  decentralized group of mobile robots.
+\newblock {\em Sensors}, 24(12):3717.
+
+\bibitem[Soleymani and Saghafi, 2010]{2010_Touraj_Beh}
+Soleymani, T. and Saghafi, F. (2010).
+\newblock Behavior-based acceleration commanded formation flight control.
+\newblock In {\em Proceedings of the International Conference on Control,
+  Automation and Systems}, pages 1250--1255, Gyeonggi-do, Korea. IEEE.
+
+\bibitem[Solís, 2007]{Solis2007}
+Solís, P.~T. (2007).
+\newblock Planeación de movimiento de robots móviles en ambientes estáticos
+  desconocidos.
+\newblock Master's thesis, Instituto Tecnológico de Ciudad Madero, Cd. Madero,
+  Tamaulipas, México.
+
+\bibitem[Wu et~al., 2022]{2023_Yanhong_Vi}
+Wu, Y., Zuo, Z., Han, Q., Wang, Y., and Yang, H. (2022).
+\newblock Formation control of wheeled mobile robots with multiple virtual
+  leaders under communication failures.
+\newblock {\em IEEE Transactions on Industrial Electronics}, 69(7):6741--6751.
+
+\bibitem[Zhang et~al., 2025]{2025_Zhaoyu_Beh}
+Zhang, Z., Yuan, Y., and Duan, H. (2025).
+\newblock Finite-time formation control for clustered uavs with obstacle
+  avoidance inspired by pigeon hierarchical behavior.
+\newblock {\em Journal of Aerospace Engineering}, 32(5):4501--4515.
+
+\bibitem[Zhen et~al., 2022a]{zhen2022formation}
+Zhen, Q., Wan, L., Li, Y., and Jiang, D. (2022a).
+\newblock Formation control of a multi-{AUVs} system based on virtual structure
+  and artificial potential field on {SE(3)}.
+\newblock {\em Ocean Engineering}, 253:111148.
+
+\bibitem[Zhen et~al., 2022b]{2022_Qingzhe_Vi}
+Zhen, Q., Wan, L., Li, Y., and Jiang, D. (2022b).
+\newblock Formation control of a multi-auvs system based on virtual structure
+  and artificial potential field on se(3).
+\newblock {\em Ocean Engineering}, 253.
+
+\end{thebibliography}

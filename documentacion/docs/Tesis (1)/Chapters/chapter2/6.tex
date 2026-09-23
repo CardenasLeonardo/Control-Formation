@@ -1,0 +1,82 @@
+\section{Navegación autónoma de un robot móvil diferencial}
+Una vez establecidos los fundamentos del modelado cinemático del robot móvil diferencial y del análisis de estabilidad mediante funciones de Lyapunov, es posible abordar el diseño de leyes de control que garanticen la convergencia del sistema hacia configuraciones deseadas.
+
+\subsection{Ley de control basada en Lyapunov}
+
+Los sistemas no holonómicos han sido objeto de amplio estudio en la comunidad de control no lineal, particularmente en el contexto de la robótica móvil. Una característica fundamental de estos sistemas es que no pueden estabilizarse en un punto de equilibrio mediante leyes de control lineales y continuas invariantes en el tiempo, lo cual limita la aplicabilidad directa de numerosos resultados clásicos del control lineal y no lineal.
+
+En el caso de los robots móviles diferenciales, las restricciones no holonómicas impuestas por su mecanismo de locomoción obligan a recurrir a estrategias de control no lineal que aprovechen la estructura geométrica del sistema. En este contexto, el diseño de leyes de control basadas en Lyapunov se ha consolidado como una herramienta efectiva para garantizar la convergencia estable hacia configuraciones objetivo, formulando el problema de control como un problema de estabilidad del sistema de error.
+
+Considérese un robot móvil diferencial cuya configuración actual se describe mediante el vector
+\[
+\mathbf{q} = [x,\, y,\, \theta]^T,
+\]
+y una posición objetivo fija definida por
+\[
+\mathbf{q}_r = [x_r,\, y_r,\, 0]^T,
+\]
+donde, sin pérdida de generalidad, se asume orientación deseada nula en la meta.
+
+Con el objetivo de formular el problema de regulación de posición, se define el error geométrico del robot con respecto a la meta utilizando coordenadas polares expresadas en el marco del robot. En particular, se introduce el vector de error
+\begin{equation}
+\mathbf{z} =
+\begin{bmatrix}
+a \\
+\alpha
+\end{bmatrix},
+\end{equation}
+donde las variables \( a \) y \( \alpha \) se definen como
+\begin{equation}
+a = \sqrt{x_e^2 + y_e^2}, \qquad
+\alpha = \text{atan2}(y_e, x_e) - \theta, \quad \alpha \in [-\pi,\pi],
+\end{equation}
+siendo \( (x_e, y_e) \) la posición de la meta expresada en el marco del robot.
+A partir del modelo cinemático del robot móvil diferencial, la dinámica del vector de error \( \mathbf{z} \) viene dada por
+\begin{equation}
+\dot{a} = -v \cos \alpha,
+\end{equation}
+\begin{equation}
+\dot{\alpha} = \frac{1}{a} v \sin \alpha - \omega,
+\end{equation}
+donde \( v \) y \( \omega \) representan las entradas de control correspondientes a la velocidad lineal y angular del robot, respectivamente.
+
+Esta representación permite reformular el problema de alcanzar la meta como un problema de estabilización del origen del sistema dinámico definido por las variables de error \( (a,\alpha) \).
+Con el objetivo de inducir una dinámica del error con convergencia exponencial hacia el origen, se propone la siguiente ley de control no lineal dependiente del estado:
+\begin{equation}
+v = k_1 a \cos \alpha,
+\end{equation}
+\begin{equation}
+\omega = k_2 \alpha + k_1 \sin \alpha \cos \alpha,
+\end{equation}
+donde \( k_1 > 0 \) y \( k_2 > 0 \) son ganancias de diseño.
+Al sustituir la ley de control propuesta en la dinámica del error, el sistema en lazo cerrado queda descrito por
+\begin{equation}
+\dot{a} = -k_1 a \cos^2 \alpha,
+\end{equation}
+\begin{equation}
+\dot{\alpha} = -k_2 \alpha.
+\end{equation}
+
+Estas ecuaciones muestran que la dinámica del error se desacopla parcialmente y presenta una estructura favorable para el análisis de estabilidad mediante funciones de Lyapunov.
+Para analizar la estabilidad del origen del sistema de error, se propone la siguiente función candidata de Lyapunov:
+\begin{equation}
+V(\mathbf{z}) = \frac{1}{2} a^2 + \frac{1}{2} \alpha^2,
+\end{equation}
+la cual es claramente positiva definida para todo \( \mathbf{z} \neq \mathbf{0} \).
+
+La derivada temporal de \( V \) a lo largo de las trayectorias del sistema es
+\begin{equation}
+\dot{V} = a \dot{a} + \alpha \dot{\alpha}.
+\end{equation}
+
+Sustituyendo la dinámica en lazo cerrado, se obtiene
+\begin{equation}
+\dot{V} = -k_1 a^2 \cos^2 \alpha - k_2 \alpha^2,
+\end{equation}
+lo cual implica que
+\[
+\dot{V} < 0, \quad \forall \mathbf{z} \neq \mathbf{0}.
+\]
+Dado que la función de Lyapunov propuesta es positiva definida y su derivada temporal es estrictamente negativa definida, se concluye que el origen del sistema de error es globalmente exponencialmente estable. En consecuencia, los errores \( a \) y \( \alpha \) convergen a cero, garantizando que el robot móvil diferencial alcanza la posición objetivo de manera estable.
+
+Desde una perspectiva robótica, este resultado asegura que el robot es capaz de regular su posición hacia la meta independientemente de su configuración inicial, siempre que se respeten las hipótesis del modelo cinemático. 

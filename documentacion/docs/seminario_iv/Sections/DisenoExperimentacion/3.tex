@@ -1,0 +1,23 @@
+\section{Consenso con Seguimiento de Líder}
+
+El líder recorre una serie de metas mientras los seguidores lo persiguen mediante consenso ponderado, sin anclas de formación:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{Pics/consenso_lider_finales.pdf}
+\caption{Trayectorias y evolución del error de cada seguidor respecto a la posición del líder}
+\label{fig:consenso_lider_finales}
+\end{figure}
+
+\newpage
+\section{Consenso con Seguimiento de Líder}
+
+\begin{figure}[H]
+\centering
+\ifshow
+    \animategraphics[autoplay,loop,width=0.42\linewidth]{10}{Pics/consenso_lider_frames/frame-}{0}{649}
+\else
+    \includegraphics[width=0.42\linewidth]{Pics/consenso_lider_frames/frame-80.png}
+\fi
+\caption{Simulación en Gazebo del consenso con seguimiento de líder}
+\end{figure}

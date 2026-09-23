@@ -1,0 +1,66 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{2}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{}, \showDOI{}, and \showURL{}.  The latter two
+%%% do not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showDOI}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showDOI #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showDOI      \undefined \def \showDOI       #1{#1}\fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+
+\bibitem[Khatib(1986)]%
+        {Khatib1986}
+\bibfield{author}{\bibinfo{person}{Oussama Khatib}.}
+  \bibinfo{year}{1986}\natexlab{}.
+\newblock \showarticletitle{Real-time obstacle avoidance for manipulators and
+  mobile robots}.
+\newblock \bibinfo{journal}{\emph{International Journal of Robotics Research}}
+  \bibinfo{volume}{5}, \bibinfo{number}{1} (\bibinfo{year}{1986}),
+  \bibinfo{pages}{90--98}.
+\newblock
+
+
+\bibitem[Ram{\'i}rez and Zeghloul(2001)]%
+        {ramirez2001control}
+\bibfield{author}{\bibinfo{person}{Gabriel Ram{\'i}rez} {and}
+  \bibinfo{person}{Sa{\"i}d Zeghloul}.} \bibinfo{year}{2001}\natexlab{}.
+\newblock \showarticletitle{Collision-free path planning for nonholonomic
+  mobile robots using a new obstacle representation in the velocity space}.
+\newblock \bibinfo{journal}{\emph{Robotica}} \bibinfo{volume}{19},
+  \bibinfo{number}{5} (\bibinfo{year}{2001}), \bibinfo{pages}{543--555}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1017/S0263574700003368}
+\showDOI{\tempurl}
+
+
+\end{thebibliography}

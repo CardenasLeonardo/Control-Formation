@@ -1,0 +1,18 @@
+\newpage
+\section{Error de formación y consenso con vecinos}
+
+Cada robot ajusta su movimiento dependiento del error de su navegación, compuesto por el acuerdo con sus vecinos y la lejanía hacia la referencia de la estructura virtual de acuerdo con Koulong~\cite{koulong2024distributed}.
+
+
+\begin{equation*}
+    \mathbf{e}_i =
+    \underbrace{\sum_{j \in \mathcal{N}_i} \big[(\mathbf{x}_j - \mathbf{o}_j) - (\mathbf{x}_i - \mathbf{o}_i)\big]}_{\text{influencia de sus vecinos}}
+    \; + \;
+    \underbrace{\beta \big[\mathbf{x}_{v_i} - \mathbf{x}_i\big]}_{\text{atracción a su referencia móvil}}.
+\end{equation*}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.55\linewidth]{Pics/comunicacionradio.pdf}
+\end{figure}
+
