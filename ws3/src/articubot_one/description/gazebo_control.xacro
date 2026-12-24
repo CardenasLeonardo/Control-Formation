@@ -7,6 +7,12 @@
     <!-- Convertir argumento a propiedad para usarla en el plugin -->
     <xacro:property name="namespace" value="$(arg namespace)"/>
 
+    <!-- Factor de escala uniforme (T-306), igual que en robot_core.xacro:
+         mantiene wheel_separation/diameter coherentes con la geometría
+         escalada para que la odometría del diff_drive no se desincronice. -->
+    <xacro:arg name="escala" default="1.0"/>
+    <xacro:property name="escala" value="$(arg escala)"/>
+
     <gazebo>
         <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
 
@@ -21,8 +27,8 @@
             <!-- Wheel Information - ahora con namespace -->
             <left_joint>${namespace}/left_wheel_joint</left_joint>
             <right_joint>${namespace}/right_wheel_joint</right_joint>
-            <wheel_separation>0.35</wheel_separation>
-            <wheel_diameter>0.1</wheel_diameter>
+            <wheel_separation>${0.35*escala}</wheel_separation>
+            <wheel_diameter>${0.1*escala}</wheel_diameter>
 
             <!-- Limits -->
             <max_wheel_torque>200</max_wheel_torque>

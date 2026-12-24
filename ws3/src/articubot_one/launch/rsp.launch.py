@@ -17,6 +17,7 @@ def generate_launch_description():
     es_lider = LaunchConfiguration('es_lider')
     color_robot = LaunchConfiguration('color_robot')
     tipo_lidar = LaunchConfiguration('tipo_lidar')
+    escala = LaunchConfiguration('escala')
 
     robot_description = ParameterValue(
         Command([
@@ -24,7 +25,8 @@ def generate_launch_description():
             ' namespace:=', namespace,
             ' es_lider:=', es_lider,
             ' color_robot:=', color_robot,
-            ' tipo_lidar:=', tipo_lidar
+            ' tipo_lidar:=', tipo_lidar,
+            ' escala:=', escala
         ]),
         value_type=str
     )
@@ -56,6 +58,13 @@ def generate_launch_description():
             default_value='360',
             description='360 (LiDAR único 360° centrado, default) | '
                         '4x180 (4 LiDARs de 180° en los laterales del chassis)'
+        ),
+        DeclareLaunchArgument(
+            'escala',
+            default_value='1.0',
+            description='Factor de escala uniforme del robot (T-306: '
+                        'robot intruso 3-4x más grande que los de la '
+                        'formación). 1.0 = tamaño normal.'
         ),
 
         Node(

@@ -1,8 +1,12 @@
 import math
 
+from control_nodes.algorithms.formaciones import compute_offsets as _formaciones_offsets
+
 
 # ------------------------------------------------------------------
-# Geometría de la formación en V
+# Geometría de la formación en V (sin cambios: se deja tal cual para no
+# tocar el comportamiento por defecto y porque consenso_bordeo_node.py
+# tiene su propia copia _v_offsets idéntica, que tampoco se toca aquí).
 # ------------------------------------------------------------------
 
 def _compute_offsets(n_robots, theta_v, angulo_v, d):
@@ -38,7 +42,13 @@ class ConsensusFormation:
     # Formación en V sin suavizado: los offsets siguen instantáneamente
     # el heading de la estructura virtual.
 
-    def step(self, state, neighbors_dict, virtual_state, follower_index, n_robots, angulo_v, d, beta):
+    def step(self, state, neighbors_dict, virtual_state, follower_index, n_robots, angulo_v, d, beta,
+              formacion_idx=0, radio_formacion=None):
+        # T-284: formacion_idx (0=V, 1=hexágono, 2=línea) selecciona la
+        # tabla de offsets de formaciones.py. Por defecto 0 -> misma V de
+        # siempre (offsets_v reproduce exactamente _compute_offsets de
+        # arriba), así que ningún llamador existente que no pase este
+        # argumento cambia de comportamiento.
 
         # --- Estado del centroide virtual ---
         leader_state = None
@@ -47,8 +57,8 @@ class ConsensusFormation:
             x_v, y_v, theta_v = virtual_state
             leader_state = (x_v, y_v)
 
-        # --- Calcular offsets de la V ---
-        offsets   = _compute_offsets(n_robots, theta_v, angulo_v, d)
+        # --- Calcular offsets de la formación activa ---
+        offsets   = _formaciones_offsets(formacion_idx, n_robots, theta_v, angulo_v, d, radio_formacion)
         my_offset = offsets.get(follower_index, (0.0, 0.0))
 
         # --- Recolectar vecinos físicos y sus offsets ---

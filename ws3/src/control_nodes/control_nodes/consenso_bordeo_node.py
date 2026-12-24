@@ -8,13 +8,14 @@ from rclpy.duration import Duration
 from nav_msgs.msg import Odometry
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, Float32, Int32
 from multi_robot_interfaces.msg import RobotState, PVAConstraints
 
 from control_nodes.algorithms.consensus_formation import ConsensusFormation
 from control_nodes.algorithms.control_law         import PolarControlLaw
 from control_nodes.algorithms.pva_v2              import PVAv2
 from control_nodes.algorithms.deadlock_v2         import DeadlockV2
+from control_nodes.algorithms.formaciones         import compute_offsets as _formaciones_offsets
 
 
 # ------------------------------------------------------------------
@@ -140,6 +141,12 @@ class ConsensoBordeoNode(Node):
         # Segundos de rampa de beta (0 -> nominal) al reincorporarse.
         self.declare_parameter('rampa_reincorporacion', 3.0)
 
+        # T-281: tope de velocidad lineal de los robots controlable en vivo
+        # (p. ej. con LB/RB del mando, vía vmax_robot_joystick_node). Vacío
+        # por defecto (deshabilitado): el vmax declarado arriba sigue fijo
+        # como siempre, igual que en los launches que no fijan este tópico.
+        self.declare_parameter('topico_vmax_robot', '')
+
         k1   = self.get_parameter('k1').value
         k2   = self.get_parameter('k2').value
         self.vmax = self.get_parameter('vmax').value
@@ -165,6 +172,23 @@ class ConsensoBordeoNode(Node):
         self.pva = PVAv2(
             d_seguro=d_seguro, d_influencia=d_influencia, xi=xi, rp=rp,
             v_max=self.vmax, w_max=self.wmax, n_rayos_usados=n_rayos)
+
+        # T-281: suscripción opcional para actualizar vmax en vivo.
+        topico_vmax = str(self.get_parameter('topico_vmax_robot').value)
+        if topico_vmax:
+            self.create_subscription(Float32, topico_vmax, self._on_vmax_robot, 10)
+
+        # T-284: formación activa (0=V, 1=hexágono, 2=línea), seleccionable
+        # en vivo con el D-pad (formacion_selector_node). Vacío por
+        # defecto (deshabilitado): self._formacion_idx se queda en 0 (V)
+        # igual que siempre si no se fija este tópico en el launch.
+        self.declare_parameter('topico_formacion_index', '')
+        self.declare_parameter('radio_formacion', 0.0)   # 0.0 -> usar 'd' como radio
+        self._formacion_idx = 0
+        self._radio_formacion = (self.get_parameter('radio_formacion').value or None)
+        topico_formacion = str(self.get_parameter('topico_formacion_index').value)
+        if topico_formacion:
+            self.create_subscription(Int32, topico_formacion, self._on_formacion_index, 10)
         self.deadlock = DeadlockV2(
             umbral_velocidad=self.bordeo_umbral,
             tol_distancia=self.bordeo_tol_slot,
@@ -190,6 +214,15 @@ class ConsensoBordeoNode(Node):
         self.vs_umbral_mov = self.get_parameter('vs_umbral_movimiento').value
         self._vs_pose_inicial = None   # primera (x_v, y_v) recibida
         self._vs_en_marcha    = False  # la VS ya se desplazó > umbral
+
+        # Umbral de ROTACIÓN acumulada (rad), alternativo al de traslación:
+        # con el centroide controlado por mando (T-272), un giro puro en
+        # el sitio no desplaza (x_v, y_v) y los robots nunca arrancarían.
+        # Deshabilitado por defecto (0.0) para no cambiar el comportamiento
+        # de los launches existentes, que solo usan el umbral de traslación.
+        self.declare_parameter('vs_umbral_rotacion', 0.0)
+        self.vs_umbral_rot = self.get_parameter('vs_umbral_rotacion').value
+        self._vs_theta_inicial = None   # primer theta_v recibido
 
         self._en_bordeo      = False
         self._t_salio_bordeo = None   # instante de la última salida de bordeo
@@ -258,19 +291,40 @@ class ConsensoBordeoNode(Node):
         self.virtual_state = (msg.x, msg.y, msg.theta)
         if self._vs_pose_inicial is None:
             self._vs_pose_inicial = (msg.x, msg.y)
+            self._vs_theta_inicial = msg.theta
         elif not self._vs_en_marcha:
             dx = msg.x - self._vs_pose_inicial[0]
             dy = msg.y - self._vs_pose_inicial[1]
-            if math.hypot(dx, dy) > self.vs_umbral_mov:
+            desplazada = math.hypot(dx, dy) > self.vs_umbral_mov
+            # Rotación acumulada respecto del theta inicial, normalizada a
+            # (-pi, pi] para que una vuelta completa no se cancele a cero.
+            dtheta = (msg.theta - self._vs_theta_inicial + math.pi) % (2 * math.pi) - math.pi
+            girada = self.vs_umbral_rot > 0.0 and abs(dtheta) > self.vs_umbral_rot
+            if desplazada or girada:
                 self._vs_en_marcha = True
+                motivo = 'desplazamiento' if desplazada else 'giro'
                 self.get_logger().info(
-                    f"{self.id_robot} — la estructura virtual arrancó, "
-                    f"habilitando control")
+                    f"{self.id_robot} — la estructura virtual arrancó "
+                    f"(por {motivo}), habilitando control")
 
     def cb_virtual_ready(self, msg):
         if msg.data and not self.virtual_ready:
             self.virtual_ready = True
             self.get_logger().info("VS lista — habilitando movimiento")
+
+    def _on_vmax_robot(self, msg):
+        """T-281: actualiza en vivo el tope de velocidad lineal del robot
+        (control_law, PVA y la saturación final de cmd_vel), sin reconstruir
+        ningún algoritmo. wmax no cambia: solo el límite lineal es ajustable."""
+        nuevo = float(msg.data)
+        self.vmax = nuevo
+        self.control_law.vmax = nuevo
+        self.pva.v_max = nuevo
+
+    def _on_formacion_index(self, msg):
+        """T-284: índice de formación activa, publicado por
+        formacion_selector_node a partir del D-pad izquierda/derecha."""
+        self._formacion_idx = int(msg.data)
 
     # ------------------------------------------------------------------
     # Utilidades
@@ -287,10 +341,13 @@ class ConsensoBordeoNode(Node):
         }
 
     def _mi_slot(self):
-        """Posición absoluta (x, y) del slot del robot en la V, dado el
-        estado actual de la estructura virtual."""
+        """Posición absoluta (x, y) del slot del robot en la formación
+        activa (V por defecto; T-284: hexágono/línea si _formacion_idx
+        cambia), dado el estado actual de la estructura virtual."""
         x_v, y_v, th_v = self.virtual_state
-        off = _v_offsets(self.n_robots, th_v, self.angulo_v, self.d)
+        off = _formaciones_offsets(
+            self._formacion_idx, self.n_robots, th_v, self.angulo_v, self.d,
+            self._radio_formacion)
         rx, ry = off.get(self.follower_index, (0.0, 0.0))
         return x_v + rx, y_v + ry
 
@@ -339,7 +396,8 @@ class ConsensoBordeoNode(Node):
         beta = self._beta_actual()
         result = self.consensus.step(
             s, neighbors, self.virtual_state, self.follower_index,
-            self.n_robots, self.angulo_v, self.d, beta)
+            self.n_robots, self.angulo_v, self.d, beta,
+            formacion_idx=self._formacion_idx, radio_formacion=self._radio_formacion)
 
         if result is None:
             a, alpha = 0.0, 0.0

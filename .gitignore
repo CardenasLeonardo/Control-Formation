@@ -21,3 +21,6 @@ ws3/figures_pva/
 
 # Sistema
 .DS_Store
+
+# Config local de herramientas de sincronización
+tools/overleaf.env

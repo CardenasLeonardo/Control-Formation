@@ -13,6 +13,12 @@
     <xacro:arg name="es_lider" default="false"/>
     <xacro:arg name="color_robot" default=""/>
 
+    <!-- Factor de escala uniforme del robot (T-306: robot intruso 3-4x
+         más grande que los de la formación). 1.0 = tamaño normal (sin
+         cambios de comportamiento para todos los launches existentes). -->
+    <xacro:arg name="escala" default="1.0"/>
+    <xacro:property name="escala" value="$(arg escala)"/>
+
     <!-- Núcleo físico del robot (no necesita namespace) -->
     <xacro:include filename="robot_core.xacro"/>
 

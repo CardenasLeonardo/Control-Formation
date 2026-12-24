@@ -31,6 +31,10 @@ setup(
 
         (os.path.join('share', package_name, 'worlds'),
             glob('worlds/*.world')),
+
+        # Logotipo de la cabecera del panel de control (T-298)
+        (os.path.join('share', package_name, 'assets'),
+            glob('simulador/assets/*.png')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -58,6 +62,22 @@ setup(
             'spawn_cube_demo    = simulador.spawn_cube_demo:main',
             'snapshot_camera    = simulador.snapshot_camera:main',
             'spawn_parts_demo   = simulador.spawn_parts_demo:main',
+            # [NUEVO] Meta-consenso de SVs
+            'sv_local_node           = simulador.sv_local_node:main',
+            'sv_consenso_node        = simulador.sv_consenso_node:main',
+            'sv_visualizer_overlay   = simulador.sv_visualizer_overlay:main',
+            # [T-269] Piloto de mando Xbox
+            'puente_mando            = simulador.puente_mando_node:main',
+            'esfera_joystick         = simulador.esfera_joystick_node:main',
+            'esfera_botones          = simulador.esfera_botones_node:main',
+            # [T-277] Cámara controlada por mando (solo vs_formacion_joystick)
+            'camara_joystick         = simulador.camara_joystick_node:main',
+            # [T-281] Tope de velocidad de los robots con LB/RB
+            'vmax_robot_joystick     = simulador.vmax_robot_joystick_node:main',
+            # [T-285] Panel de control (ventana propia, fuera de Gazebo)
+            'panel_control           = simulador.panel_control_node:main',
+            # [T-306] Robot intruso (real, diff_drive) con segundo mando
+            'intruso_joystick        = simulador.intruso_joystick_node:main',
         ],
     },
 )

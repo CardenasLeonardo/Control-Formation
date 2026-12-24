@@ -39,6 +39,8 @@ setup(
             'pivot_giro_node = control_nodes.pivot_giro_node:main',
             'pivot_giro_waypoints_node = control_nodes.pivot_giro_waypoints_node:main',
             'pivot_giro_waypoints_v2_node = control_nodes.pivot_giro_waypoints_v2_node:main',
+            # [T-284] Selector de formación (V/hexágono/línea) con D-pad
+            'formacion_selector_node = control_nodes.formacion_selector_node:main',
         ],
     },
 )

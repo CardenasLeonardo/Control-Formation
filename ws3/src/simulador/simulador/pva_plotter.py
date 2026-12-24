@@ -661,7 +661,13 @@ class PVAPlotter(Node):
         if not self.data:
             return
 
-        if self.fig_main is None or len(self.axes) != len(self.data):
+        # T-283: comparar las CLAVES, no solo la cantidad. Si el número de
+        # robots con datos no cambia pero sí cambia cuáles (p. ej. uno deja
+        # de publicar PVAConstraints mientras otro empieza, como puede
+        # ocurrir durante el bordeo), len(self.axes) == len(self.data) pero
+        # self.axes carece de la clave nueva, y self.axes[robot] más abajo
+        # lanzaba KeyError.
+        if self.fig_main is None or set(self.axes.keys()) != set(self.data.keys()):
             if self.fig_main is not None:
                 plt.close(self.fig_main)
             self.build_layout()
